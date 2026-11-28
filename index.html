@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panikknappen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@600&display=swap">
+<style>
+/* Layout: en kolumn "kontrollpanel" – HUD, stor progressbar, scen med knappen/utmaningen.
+   Industriell nödknapp-estetik med varningsrandor. Fem fysiska knappar: stor röd + fyra färgade (1–4). */
+:root {
+  --bg: #e6eaef;
+  --panel: #ffffff;
+  --ink: #15181d;
+  --muted: #5a626e;
+  --hazard: #ffcc00;
+  --button: #e3212b;
+  --button-dark: #9e0f17;
+  --good: #149e4f;
+  --bad: #e11d48;
+  --track: #d3d9e1;
+  --screen: #101317;
+  --screen-ink: #f2f4f7;
+  /* färgerna på de fyra fysiska svarsknapparna */
+  --b1: #ff4d4d;
+  --b2: #4c8dff;
+  --b3: #2fd66b;
+  --b4: #ffd60a;
+  --font-display: "Bungee", "Impact", "Arial Black", sans-serif;
+  --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --border: 3px solid var(--ink);
+  --shadow: 5px 5px 0 var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151a; --panel: #1d2128; --ink: #eef1f5; --muted: #9aa3b0;
+    --button: #ff3b44; --button-dark: #a3121b;
+    --good: #2ecc71; --bad: #ff4d6d; --track: #2a3039;
+    --screen: #07090c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151a; --panel: #1d2128; --ink: #eef1f5; --muted: #9aa3b0;
+  --button: #ff3b44; --button-dark: #a3121b;
+  --good: #2ecc71; --bad: #ff4d6d; --track: #2a3039;
+  --screen: #07090c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--hazard); outline-offset: 3px; }
+
+.app {
+  max-width: 580px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- header ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logo { font-family: var(--font-display); font-size: clamp(1.5rem, 6vw, 2.1rem); margin: 0; line-height: 1; }
+.logo span { color: var(--button); }
+.iconbtn {
+  border: var(--border); background: var(--panel); border-radius: 10px;
+  width: 44px; height: 44px; cursor: pointer; font-size: 1.1rem; box-shadow: 3px 3px 0 var(--ink);
+}
+.iconbtn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+.hazard {
+  height: 12px; border: var(--border); border-radius: 6px;
+  background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, #15181d 14px 28px);
+}
+body.panic .hazard { animation: stripes .35s linear infinite; background-size: 40px 40px; }
+
+/* ---------- HUD ---------- */
+.hud { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat {
+  background: var(--screen); color: var(--screen-ink);
+  border: var(--border); border-radius: 12px; padding: 8px 14px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.stat .lbl { font-size: .7rem; letter-spacing: .14em; font-weight: 800; color: #8b95a3; }
+.stat .val { font-family: var(--font-mono); font-size: clamp(1.5rem, 7vw, 2rem); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat.low .val { color: #ff5a64; animation: blink .4s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .4; } }
+
+/* ---------- progress bar ---------- */
+.barwrap { display: flex; flex-direction: column; gap: 6px; }
+.barcap { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .72rem; font-weight: 800; letter-spacing: .14em; color: var(--muted); }
+.bar {
+  position: relative; height: 50px;
+  border: var(--border); border-radius: 14px; background: var(--track);
+  overflow: hidden; box-shadow: var(--shadow);
+}
+.fill { position: absolute; inset: 0 auto 0 0; width: 0%; background: var(--good); transition: width .08s linear; }
+.bar.behind .fill { background: #ff8a00; }
+.bar.challenge .fill {
+  background: repeating-linear-gradient(-45deg, var(--hazard) 0 16px, #ffb000 16px 32px);
+  background-size: 45px 45px; animation: stripes .6s linear infinite; transition: none;
+}
+.bar.challenge.urgent .fill { background: repeating-linear-gradient(-45deg, var(--bad) 0 16px, #b3001f 16px 32px); background-size: 45px 45px; animation-duration: .25s; }
+.bar.challenge.urgent { animation: buzz .1s linear infinite; }
+@keyframes stripes { to { background-position: 45px 0; } }
+@keyframes buzz { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.barlabel {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: clamp(.85rem, 3.6vw, 1.05rem);
+  color: #15181d; text-shadow: 0 0 6px rgba(255,255,255,.9);
+  font-variant-numeric: tabular-nums; white-space: nowrap; z-index: 2;
+}
+.tick { position: absolute; top: 0; bottom: 0; width: 3px; background: #15181d; opacity: .55; z-index: 1; }
+.tick::after { content: "🎮"; position: absolute; top: 2px; left: 5px; font-size: .75rem; }
+.tick.done { opacity: .2; }
+.tick.done::after { content: "✓"; font-weight: 800; color: #15181d; }
+.bar.challenge .tick { display: none; }
+
+/* ---------- stage ---------- */
+.stage {
+  position: relative; background: var(--panel); border: var(--border); border-radius: 18px;
+  box-shadow: var(--shadow); min-height: 420px; display: flex; flex-direction: column;
+}
+body.panic .stage { animation: panicglow .5s ease-in-out infinite; }
+@keyframes panicglow { 50% { box-shadow: 0 0 0 5px var(--bad), var(--shadow); } }
+.screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px 16px; text-align: center; }
+
+/* menu */
+.menu h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 6vw, 1.8rem); margin: 0; text-wrap: balance; line-height: 1.15; }
+.rules { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; text-align: left; max-width: 420px; width: 100%; }
+.rules li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.35; font-size: .95rem; }
+.rules b.k { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 7px; background: var(--hazard); color: #15181d; font-size: .8rem; }
+.settings { display: grid; gap: 10px; width: 100%; max-width: 420px; }
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.setrow > span { font-weight: 800; font-size: .75rem; letter-spacing: .14em; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.seg { display: flex; border: var(--border); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 8px 12px; cursor: pointer; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 54px; }
+.seg button + button { border-left: 2px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.best { font-size: .85rem; color: var(--muted); min-height: 1.2em; }
+
+.hw {
+  width: 100%; max-width: 420px; border: 2px dashed var(--muted); border-radius: 12px;
+  padding: 10px 12px; display: grid; gap: 8px; text-align: left;
+}
+.hwrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.pads { display: flex; align-items: center; gap: 6px; }
+.pad-big { width: 30px; height: 30px; border-radius: 50%; background: var(--button); border: 2px solid #15181d; }
+.hw small { color: var(--muted); line-height: 1.35; }
+.serialbtn { border: 2px solid var(--ink); background: var(--panel); border-radius: 8px; padding: 6px 10px; font-weight: 800; cursor: pointer; font-size: .85rem; }
+.serialbtn.on { background: var(--good); color: #fff; }
+
+.cta {
+  font-family: var(--font-display); font-size: 1.3rem; background: var(--hazard); color: #15181d;
+  border: var(--border); border-radius: 14px; padding: 14px 30px; box-shadow: var(--shadow); cursor: pointer;
+}
+.cta:active { transform: translate(3px,3px); box-shadow: 2px 2px 0 var(--ink); }
+.cta:disabled { opacity: .5; }
+.cta.secondary { background: var(--panel); color: var(--ink); font-size: 1rem; padding: 10px 20px; }
+.btnrow { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+
+/* nyckel-badges i knappfärger */
+.key {
+  display: inline-grid; place-items: center; flex: none;
+  min-width: 26px; height: 26px; padding: 0 4px; border-radius: 7px;
+  border: 2px solid #15181d; color: #15181d;
+  font-family: var(--font-mono); font-size: .8rem; font-style: normal; line-height: 1;
+}
+.k1 { background: var(--b1); } .k2 { background: var(--b2); } .k3 { background: var(--b3); } .k4 { background: var(--b4); }
+.kbig { background: var(--button); color: #fff; border-radius: 50%; }
+
+/* big button */
+.housing {
+  width: min(270px, 70vw); aspect-ratio: 1; max-width: 100%; border-radius: 50%; display: grid; place-items: center;
+  background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, #15181d 14px 28px);
+  border: var(--border); box-shadow: var(--shadow);
+}
+.big {
+  width: 80%; aspect-ratio: 1; border-radius: 50%; border: 4px solid #15181d;
+  background: radial-gradient(circle at 35% 30%, #ff7a80 0 12%, var(--button) 45%, var(--button-dark) 100%);
+  box-shadow: 0 10px 0 var(--button-dark), 0 12px 0 #15181d;
+  color: #fff; font-family: var(--font-display); font-size: clamp(1.4rem, 7vw, 2.1rem);
+  text-shadow: 0 3px 0 rgba(0,0,0,.35); cursor: pointer; transform: translateY(-6px);
+  transition: transform .05s, box-shadow .05s; padding: 0 6px; line-height: 1.05;
+}
+.big.down, .big:active { transform: translateY(4px); box-shadow: 0 0 0 var(--button-dark), 0 2px 0 #15181d; }
+.big:disabled { cursor: default; filter: saturate(.6); }
+body.panic .housing { animation: buzz .15s linear infinite; }
+.hint { margin: 0; color: var(--muted); font-size: .85rem; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.rate { font-family: var(--font-display); font-size: 1rem; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.rate.behind { color: var(--bad); }
+.rate.ahead { color: var(--good); }
+
+/* challenge */
+.ch { justify-content: flex-start; gap: 12px; }
+.chtag { font-family: var(--font-display); font-size: .85rem; letter-spacing: .06em; background: var(--ink); color: var(--panel); padding: 4px 12px; border-radius: 8px; }
+.chtag.mini { background: var(--hazard); color: #15181d; border: 2px solid var(--ink); }
+.chtitle { margin: 0; font-family: var(--font-display); font-size: clamp(1.2rem, 5.6vw, 1.7rem); line-height: 1.15; text-wrap: balance; }
+.chbody { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sub { margin: 0; color: var(--muted); font-weight: 600; }
+.tv {
+  background: var(--screen); color: var(--screen-ink); border: var(--border); border-radius: 12px;
+  padding: 14px 18px; width: 100%; max-width: 400px;
+  font-family: var(--font-display); font-size: clamp(1.8rem, 9vw, 2.6rem); line-height: 1.1; word-break: break-word;
+}
+.tv.small { font-size: clamp(1.2rem, 6vw, 1.7rem); }
+.tv.emoji { font-family: var(--font-body); font-size: 1.7rem; letter-spacing: .1em; line-height: 1.35; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 460px; }
+@media (min-width: 500px) { .opts.four { grid-template-columns: repeat(4, 1fr); } }
+.opt {
+  border: var(--border); border-radius: 12px; background: var(--panel);
+  padding: 14px 8px; font-weight: 800; font-size: 1.1rem; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink); display: flex; gap: 8px; align-items: center; justify-content: center;
+  font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere;
+}
+.opts.two .opt { font-size: 1.2rem; padding: 18px 8px; }
+.opts.glyph .opt span { font-family: var(--font-mono); font-size: 2rem; }
+.opt:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+.opt.right { background: var(--good); color: #fff; }
+.opt.wrong { background: var(--bad); color: #fff; }
+.opts.swapped { animation: buzz .1s linear 4; }
+.arming .opt, .arming .lamp { opacity: .55; }
+
+.lamps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; max-width: 420px; }
+.lamp {
+  aspect-ratio: 1; border-radius: 50%; border: var(--border); cursor: pointer; padding: 0;
+  background: var(--c); opacity: .22; display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 1.4rem; color: #15181d;
+  transition: opacity .06s, transform .06s, box-shadow .06s;
+}
+.lamp.on { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 4px var(--panel), 0 0 28px 8px var(--c); }
+.lamp.miss { animation: buzz .1s linear 3; }
+.lamp.solo { width: 120px; max-width: 40vw; }
+.seqline { font-family: var(--font-mono); font-size: 1.1rem; min-height: 1.6em; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.bait {
+  font-family: var(--font-display); font-size: 1.25rem; background: var(--button); color: #fff;
+  border: var(--border); border-radius: 999px; padding: 22px 26px; box-shadow: var(--shadow); cursor: pointer;
+  transition: transform .25s; max-width: 100%;
+}
+.baitzone { width: 100%; height: 200px; display: grid; place-items: center; overflow: hidden; }
+.mashnum { font-family: var(--font-mono); font-size: clamp(3rem, 16vw, 4.5rem); font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* end */
+.end h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 8vw, 2.3rem); margin: 0; line-height: 1.1; }
+.end .big-num { font-family: var(--font-mono); font-size: clamp(2.2rem, 11vw, 3.2rem); font-variant-numeric: tabular-nums; }
+.statsgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 420px; margin: 0; }
+.statsgrid div { border: 2px solid var(--ink); border-radius: 10px; padding: 8px 10px; text-align: left; }
+.statsgrid dt { font-size: .68rem; letter-spacing: .12em; font-weight: 800; color: var(--muted); }
+.statsgrid dd { margin: 2px 0 0; font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.record { font-weight: 800; color: var(--good); min-height: 1.2em; }
+
+/* toast + effekter */
+.toast {
+  position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 10px);
+  font-family: var(--font-display); font-size: 1.2rem; padding: 8px 16px;
+  border: var(--border); border-radius: 12px; background: var(--hazard); color: #15181d;
+  box-shadow: 4px 4px 0 var(--ink); opacity: 0; pointer-events: none; z-index: 5; white-space: nowrap;
+  transition: opacity .15s, transform .15s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { background: var(--bad); color: #fff; }
+.toast.good { background: var(--good); color: #fff; }
+.stage.flash-bad { animation: flashbad .45s; }
+.stage.flash-good { animation: flashgood .45s; }
+@keyframes flashbad { 0%,100% { transform: none; } 20% { transform: translateX(-9px) rotate(-1deg); background: var(--bad); } 40% { transform: translateX(9px) rotate(1deg); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
+@keyframes flashgood { 30% { box-shadow: 0 0 0 6px var(--good), var(--shadow); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+}
+@media (max-width: 380px) { .stage { min-height: 380px; } .opt { font-size: 1rem; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1 class="logo">PANIK<span>KNAPPEN</span></h1>
+    <button class="iconbtn" id="mute" type="button" aria-label="Ljud av/på">🔊</button>
+  </header>
+  <div class="hazard" aria-hidden="true"></div>
+
+  <section class="hud">
+    <div class="stat" id="timeStat"><span class="lbl">TID KVAR</span><span class="val" id="time">30,0</span></div>
+    <div class="stat"><span class="lbl">TRYCK</span><span class="val" id="count">0/100</span></div>
+  </section>
+
+  <div class="barwrap">
+    <div class="barcap"><span id="barcapL">FRAMSTEG</span><span id="barcapR">🎮 = MINIGAME</span></div>
+    <div class="bar" id="bar">
+      <div class="fill" id="fill"></div>
+      <div id="ticks"></div>
+      <div class="barlabel" id="barlabel">0 / 100</div>
+    </div>
+  </div>
+
+  <section class="stage" id="stage">
+    <div class="toast" id="toast"></div>
+
+    <!-- MENY -->
+    <div class="screen menu" id="menu">
+      <h2>Tryck på knappen. Mycket. Snabbt.</h2>
+      <ul class="rules">
+        <li><b class="k">1</b><span>Nå målet innan klockan når noll.</span></li>
+        <li><b class="k">?</b><span>Mitt i allt kommer <b>snabbfrågor</b>. Svara med knapp 1–4 innan stapeln är tom.</span></li>
+        <li><b class="k">🎮</b><span>Vid varje 🎮 i stapeln väntar ett <b>minigame</b>.</span></li>
+        <li><b class="k">✗</b><span>Fel eller för sent: du tappar <b>sekunder</b> eller <b>tryck</b>. Ingen nåd.</span></li>
+      </ul>
+      <div class="settings">
+        <div class="setrow"><span><i class="key k1">1</i>MÅL</span>
+          <div class="seg" id="segTarget">
+            <button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="150">150</button>
+          </div>
+        </div>
+        <div class="setrow"><span><i class="key k2">2</i>TID</span>
+          <div class="seg" id="segTime">
+            <button type="button" data-v="20">20 s</button><button type="button" data-v="30">30 s</button><button type="button" data-v="45">45 s</button>
+          </div>
+        </div>
+      </div>
+      <div class="hw">
+        <div class="hwrow">
+          <div class="pads" aria-label="Kontroller: stor knapp och fyra svarsknappar">
+            <span class="pad-big"></span><i class="key k1">1</i><i class="key k2">2</i><i class="key k3">3</i><i class="key k4">4</i>
+          </div>
+          <button class="serialbtn" id="serialBtn" type="button">🔌 Anslut Arduino</button>
+        </div>
+        <small id="serialStatus">Stor knapp = <b>mellanslag</b>, svarsknappar = <b>1–4</b> (eller piltangenterna). Arduino via USB-serie eller som tangentbord.</small>
+      </div>
+      <div class="best" id="bestMenu"></div>
+      <button class="cta" id="startBtn" type="button">STARTA</button>
+      <p class="hint">Starta med <i class="key kbig">●</i> stora knappen</p>
+    </div>
+
+    <!-- SPEL -->
+    <div class="screen" id="play" hidden>
+      <div class="housing"><button class="big" id="big" type="button">TRYCK</button></div>
+      <div class="rate" id="rate"></div>
+      <p class="hint">Stora knappen, klick eller <i class="key">␣</i> mellanslag</p>
+    </div>
+
+    <!-- UTMANING -->
+    <div class="screen ch" id="challenge" hidden>
+      <div class="chtag" id="chTag">SNABBFRÅGA</div>
+      <h2 class="chtitle" id="chTitle"></h2>
+      <div class="chbody" id="chBody"></div>
+    </div>
+
+    <!-- SLUT -->
+    <div class="screen end" id="end" hidden>
+      <h2 id="endTitle"></h2>
+      <div class="big-num" id="endNum"></div>
+      <div class="sub" id="endSub"></div>
+      <div class="record" id="endRecord"></div>
+      <dl class="statsgrid" id="endStats"></dl>
+      <div class="btnrow">
+        <button class="cta" id="againBtn" type="button">IGEN! <i class="key kbig">●</i></button>
+        <button class="cta secondary" id="menuBtn" type="button">Meny <i class="key k4">4</i></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = (n) => String(n).replace(".", ",");
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const BTN_COLORS = ["var(--b1)", "var(--b2)", "var(--b3)", "var(--b4)"];
+
+/* ================= ljud ================= */
+let actx = null;
+let muted = store.get("pk-muted", false);
+function beep(freq, dur = 0.08, type = "square", vol = 0.06, slide = 0) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t = actx.currentTime;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch {}
+}
+const sfx = {
+  press: () => beep(420 + Math.random() * 120, 0.03, "square", 0.025),
+  alarm: () => { beep(880, 0.08, "square", 0.07); setTimeout(() => beep(660, 0.08, "square", 0.07), 90); setTimeout(() => beep(880, 0.08, "square", 0.07), 180); },
+  good: () => { beep(880, 0.07, "triangle", 0.09); setTimeout(() => beep(1320, 0.1, "triangle", 0.09), 70); },
+  bad: () => { beep(160, 0.35, "sawtooth", 0.1, -90); beep(110, 0.35, "square", 0.05); },
+  tick: () => beep(1400, 0.03, "square", 0.05),
+  heart: () => { beep(70, 0.09, "sine", 0.28); setTimeout(() => beep(60, 0.09, "sine", 0.2), 130); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, "triangle", 0.1), i * 110)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, 0.2, "sawtooth", 0.07), i * 160)),
+};
+function renderMute() { $("mute").textContent = muted ? "🔇" : "🔊"; }
+$("mute").addEventListener("click", () => { muted = !muted; store.set("pk-muted", muted); renderMute(); });
+renderMute();
+
+/* ================= inställningar ================= */
+const OPTS = { target: [50, 100, 150], time: [20, 30, 45] };
+const cfg = store.get("pk-cfg", { target: 100, time: 30 });
+if (!OPTS.target.includes(cfg.target)) cfg.target = 100;
+if (!OPTS.time.includes(cfg.time)) cfg.time = 30;
+const segs = { target: $("segTarget"), time: $("segTime") };
+function syncSegs() {
+  for (const key in segs) segs[key].querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === cfg[key])));
+  store.set("pk-cfg", cfg); renderBest(); resetHud();
+}
+for (const key in segs) segs[key].addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return; cfg[key] = +b.dataset.v; syncSegs();
+});
+function cycle(key) { const l = OPTS[key]; cfg[key] = l[(l.indexOf(cfg[key]) + 1) % l.length]; syncSegs(); beep(700, 0.05, "triangle", 0.07); }
+const bestKey = () => `pk-best-${cfg.target}-${cfg.time}`;
+function renderBest() {
+  const b = store.get(bestKey(), null);
+  $("bestMenu").textContent = b != null ? `Rekord (${cfg.target} tryck / ${cfg.time} s): ${fmt(b.toFixed(1))} s kvar` : "Inget rekord än för den här nivån.";
+}
+
+/* ================= state ================= */
+let state = "menu";   // menu | countdown | play | challenge | feedback | end
+let G = null;         // aktuellt spel
+let C = null;         // aktuell utmaning
+let endLockUntil = 0;
+const screens = ["menu", "play", "challenge", "end"];
+function show(name) { screens.forEach(s => $(s).hidden = s !== name); }
+
+function milestoneList(target) { return [1, 2, 3, 4].map(k => ({ at: Math.round(target * k / 5), done: false })); }
+function resetHud() {
+  $("time").textContent = fmt(cfg.time.toFixed(1));
+  $("count").textContent = `0/${cfg.target}`;
+  $("fill").style.width = "0%";
+  $("barlabel").textContent = `0 / ${cfg.target}`;
+  $("bar").className = "bar";
+  buildTicks(cfg.target, milestoneList(cfg.target));
+}
+function buildTicks(target, ms) {
+  $("ticks").innerHTML = ms.map(m => `<div class="tick${m.done ? " done" : ""}" style="left:calc(${(m.at / target) * 100}% - 1.5px)"></div>`).join("");
+}
+
+function newGame() {
+  G = {
+    target: cfg.target, total: cfg.time * 1000, timeLeft: cfg.time * 1000, clicks: 0,
+    nextQ: rand(5, 11), milestones: milestoneList(cfg.target), lastMini: -1, lastQ: -1,
+    stats: { presses: 0, qTotal: 0, qRight: 0, mTotal: 0, mWon: 0, penalties: 0, secLost: 0, clicksLost: 0 },
+    playMs: 0, pressTimes: [], nextTaunt: rand(2500, 4500), nextBeat: 0,
+  };
+  buildTicks(G.target, G.milestones);
+}
+
+/* ================= INPUT – en väg in för mus, tangentbord och Arduino ================= */
+// type: "press" (stora knappen) eller "opt" (svarsknapp n = 1..4)
+function input(type, n) {
+  switch (state) {
+    case "menu":
+      if (type === "press") startGame();
+      else if (n === 1) cycle("target");
+      else if (n === 2) cycle("time");
+      break;
+    case "play":
+      if (type === "press") press();
+      break;
+    case "challenge":
+      if (C && !C.resolved && C.onInput) C.onInput(type, n);
+      break;
+    case "end":
+      if (performance.now() < endLockUntil) return;
+      if (type === "press") startGame();
+      else if (n === 4) toMenu();
+      break;
+  }
+}
+
+const KEYMAP = {
+  Space: ["press"], Enter: ["press"], NumpadEnter: ["press"],
+  Digit1: ["opt", 1], Digit2: ["opt", 2], Digit3: ["opt", 3], Digit4: ["opt", 4],
+  Numpad1: ["opt", 1], Numpad2: ["opt", 2], Numpad3: ["opt", 3], Numpad4: ["opt", 4],
+  ArrowLeft: ["opt", 1], ArrowUp: ["opt", 2], ArrowRight: ["opt", 3], ArrowDown: ["opt", 4],
+};
+document.addEventListener("keydown", (e) => {
+  const m = KEYMAP[e.code];
+  if (!m || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  if (e.repeat) return;          // att hålla inne räknas inte
+  input(m[0], m[1]);
+});
+
+/* ---- Arduino via Web Serial (Uno/Nano/Mega m.fl.) ---- */
+// Protokoll: Arduino skickar 'P' för stora knappen och '1'..'4' för svarsknapparna.
+function serialChar(ch) {
+  if (ch === "P" || ch === "p" || ch === " ") input("press");
+  else if (ch >= "1" && ch <= "4") input("opt", +ch);
+}
+let serialPort = null;
+async function connectSerial() {
+  const status = $("serialStatus");
+  if (!("serial" in navigator)) {
+    status.innerHTML = "Den här webbläsaren saknar Web Serial. Öppna <b>index.html</b> i Chrome eller Edge på en dator, eller kör en Leonardo/Micro i tangentbordsläge.";
+    return;
+  }
+  try {
+    serialPort = await navigator.serial.requestPort();
+    await serialPort.open({ baudRate: 115200 });
+    $("serialBtn").textContent = "✓ Arduino ansluten"; $("serialBtn").classList.add("on");
+    status.textContent = "Knapparna är aktiva. Tryck på stora knappen för att starta.";
+    const decoder = new TextDecoderStream();
+    serialPort.readable.pipeTo(decoder.writable).catch(() => {});
+    const reader = decoder.readable.getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      for (const ch of value) serialChar(ch);
+    }
+  } catch (err) {
+    status.textContent = "Kunde inte ansluta: " + (err && err.message ? err.message : err);
+  } finally {
+    $("serialBtn").textContent = "🔌 Anslut Arduino"; $("serialBtn").classList.remove("on");
+  }
+}
+$("serialBtn").addEventListener("click", connectSerial);
+
+/* ================= start / nedräkning ================= */
+function startGame() {
+  if (state !== "menu" && state !== "end") return;
+  newGame();
+  show("play");
+  state = "countdown";
+  const big = $("big");
+  big.disabled = true;
+  $("rate").textContent = "";
+  const steps = ["3", "2", "1"];
+  let i = 0;
+  const step = () => {
+    if (state !== "countdown") return;
+    if (i < steps.length) { big.textContent = steps[i]; beep(600, 0.08, "square", 0.07); i++; setTimeout(step, 520); }
+    else { big.textContent = "TRYCK"; big.disabled = false; beep(1100, 0.15, "square", 0.08); state = "play"; }
+  };
+  step();
+}
+$("startBtn").addEventListener("click", startGame);
+function toMenu() { state = "menu"; document.body.classList.remove("panic"); show("menu"); renderBest(); resetHud(); }
+
+/* ================= tryck ================= */
+function press() {
+  G.clicks++; G.stats.presses++;
+  G.pressTimes.push(performance.now());
+  sfx.press();
+  const big = $("big");
+  big.classList.add("down"); setTimeout(() => big.classList.remove("down"), 45);
+  if (G.clicks >= G.target) { G.clicks = G.target; return finish(true); }
+  const m = G.milestones.find(m => !m.done && G.clicks >= m.at);
+  if (m) { m.done = true; buildTicks(G.target, G.milestones); return startMinigame(); }
+  if (G.clicks >= G.nextQ) startQuestion();
+}
+$("big").addEventListener("pointerdown", (e) => { e.preventDefault(); input("press"); });
+
+/* ================= utmaningar (gemensamt) ================= */
+const GRACE = 300; // ms då svarsknappar inte tar emot – så att du inte råkar svara i farten
+function armed() { return C && !C.resolved && performance.now() >= C.armedAt; }
+function progress() { return G ? G.clicks / G.target : 0; }
+
+function startChallenge(opts) {
+  state = "challenge";
+  const grace = opts.grace ?? GRACE;
+  C = {
+    kind: opts.kind, duration: opts.duration, remaining: opts.duration,
+    armedAt: performance.now() + grace, resolved: false,
+    timeoutWins: !!opts.timeoutWins, label: opts.label || "att svara",
+    onInput: null, tick: null, onTimeout: null, lastSec: Math.ceil(opts.duration / 1000),
+  };
+  $("chTag").textContent = opts.tag;
+  $("chTag").className = "chtag" + (opts.kind === "minigame" ? " mini" : "");
+  $("chTitle").innerHTML = opts.title;
+  const body = $("chBody");
+  body.innerHTML = "";
+  if (grace) { body.classList.add("arming"); setTimeout(() => body.classList.remove("arming"), grace); }
+  show("challenge");
+  opts.build(body, C);
+  sfx.alarm();
+}
+
+function resolve(success, why) {
+  if (!C || C.resolved) return;
+  C.resolved = true;
+  const mini = C.kind === "minigame";
+  if (mini) G.stats.mTotal++; else G.stats.qTotal++;
+  state = "feedback";
+  if (success) {
+    sfx.good();
+    if (mini) { G.stats.mWon++; G.timeLeft += 1500; toast("KLARAT! +1,5 s", "good"); }
+    else { G.stats.qRight++; toast(pick(["RÄTT!", "SNYGGT!", "JAPP!", "KORREKT!"]), "good"); }
+    flash("good");
+  } else {
+    sfx.bad();
+    applyPenalty(mini ? "big" : "small", why);
+    flash("bad");
+  }
+  setTimeout(() => {
+    if (state !== "feedback") return;
+    if (G.timeLeft <= 0) { G.timeLeft = 0; return finish(false); }
+    // ju längre du kommit, desto tätare frågor
+    const p = progress();
+    G.nextQ = G.clicks + rand(Math.max(3, 5 - Math.round(p * 2)), 11 - Math.round(p * 4));
+    C = null;
+    G.pressTimes = [];
+    state = "play";
+    $("big").textContent = "TRYCK";
+    show("play");
+  }, mini ? 800 : 600);
+}
+
+function applyPenalty(size, why) {
+  G.stats.penalties++;
+  const prefix = why === "timeout" ? "FÖR SEGT! " : "FEL! ";
+  if (Math.random() < 0.5) {
+    const s = size === "big" ? 5 : 3;
+    G.timeLeft -= s * 1000; G.stats.secLost += s;
+    toast(`${prefix}−${s} s`, "bad");
+  } else {
+    const n = size === "big" ? 10 : 5;
+    const lost = Math.min(n, G.clicks);
+    G.clicks -= lost; G.stats.clicksLost += lost;
+    toast(`${prefix}−${n} tryck`, "bad");
+  }
+}
+
+let toastTimer = 0;
+function toast(text, kind = "") {
+  const t = $("toast");
+  t.textContent = text; t.className = "toast show " + kind;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast " + kind; }, 1000);
+}
+function flash(kind) {
+  const s = $("stage");
+  s.classList.remove("flash-bad", "flash-good"); void s.offsetWidth; s.classList.add("flash-" + kind);
+}
+
+/* ---- byggblock: svarsknappar 1–4 och lampor ---- */
+const plain = (s) => String(s).replace(/<[^>]+>/g, "");
+function makeOpts(parent, labels, extraCls = "") {
+  const grid = document.createElement("div");
+  const four = labels.length === 4 && labels.every(l => plain(l).length <= 7);
+  grid.className = `opts ${four ? "four" : ""} ${labels.length === 2 ? "two" : ""} ${extraCls}`;
+  const btns = labels.map((l, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt";
+    b.innerHTML = `<i class="key k${i + 1}">${i + 1}</i><span>${l}</span>`;
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); input("opt", i + 1); });
+    grid.appendChild(b); return b;
+  });
+  parent.appendChild(grid);
+  return { grid, btns, set(newLabels) { newLabels.forEach((l, i) => { btns[i].querySelector("span").innerHTML = l; }); } };
+}
+function makeLamps(parent, count = 4) {
+  const wrap = document.createElement("div");
+  wrap.className = "lamps";
+  const lamps = Array.from({ length: count }, (_, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "lamp"; b.style.setProperty("--c", BTN_COLORS[i]);
+    b.textContent = i + 1; b.setAttribute("aria-label", `Lampa ${i + 1}`);
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); input("opt", i + 1); });
+    wrap.appendChild(b); return b;
+  });
+  parent.appendChild(wrap);
+  return lamps;
+}
+
+/* ================= snabbfrågor ================= */
+function qDuration() { return Math.round(4000 - 1500 * progress()); }
+function nearWrongs(ans, deltas, n = 3, min = 0) {
+  const set = new Set(); let guard = 0;
+  while (set.size < n && guard++ < 200) {
+    const v = ans + pick(deltas) * (Math.random() < 0.5 ? -1 : 1);
+    if (v !== ans && v >= min) set.add(v);
+  }
+  let k = 1; while (set.size < n) { if (!set.has(ans + k)) set.add(ans + k); k++; }
+  return [...set];
+}
+function mc(title, correct, wrongs, extra = {}) {
+  const options = shuffle([correct, ...wrongs]);
+  return { title, options, correct: options.indexOf(correct), ...extra };
+}
+
+const COLORS = [["RÖD", "#ff4040"], ["BLÅ", "#4c8dff"], ["GRÖN", "#2fd66b"], ["GUL", "#ffd60a"], ["LILA", "#b46bff"], ["ROSA", "#ff6bcb"]];
+const CATS = {
+  "ett djur": ["katt", "älg", "uggla", "igelkott", "häst", "räv", "säl", "gris"],
+  "en frukt": ["äpple", "banan", "päron", "kiwi", "mango", "plommon", "ananas"],
+  "ett fordon": ["bil", "buss", "båt", "cykel", "tåg", "moped", "traktor"],
+  "ett land": ["Norge", "Peru", "Japan", "Kenya", "Island", "Chile", "Polen"],
+  "ett instrument": ["gitarr", "trumma", "fiol", "tuba", "flöjt", "piano"],
+};
+const FACTS = [
+  ["En spindel har sex ben", false], ["Vatten kokar vid 100 °C", true], ["En timme har 60 minuter", true],
+  ["Ett år har 356 dagar", false], ["Månen är en planet", false], ["Pingviner kan flyga", false],
+  ["Tomater är botaniskt bär", true], ["Valar är fiskar", false], ["En triangel har fyra hörn", false],
+  ["Stockholm är Sveriges huvudstad", true], ["Bläckfiskar har tre hjärtan", true], ["Solen är en stjärna", true],
+  ["Ett dygn har 25 timmar", false], ["Is är tyngre än vatten", false], ["En oktopus har åtta armar", true],
+];
+function isPrime(n) { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }
+
+const QUESTIONS = [
+  function math() {
+    const op = pick(["+", "−", "×", "×"]);
+    let a, b, ans;
+    if (op === "+") { a = rand(12, 79); b = rand(7, 59); ans = a + b; }
+    else if (op === "−") { a = rand(31, 99); b = rand(6, a - 6); ans = a - b; }
+    else { a = rand(3, 12); b = rand(3, 12); ans = a * b; }
+    const d = op === "×" ? [1, 2, a, b, 10] : [1, 2, 10, 9, 11];
+    return mc(`${a} ${op} ${b} = ?`, ans, nearWrongs(ans, d));
+  },
+  function stroop() {
+    const [word] = pick(COLORS);
+    let ink; do { ink = pick(COLORS); } while (ink[0] === word);
+    const askInk = Math.random() < 0.65;
+    const correct = askInk ? ink[0] : word;
+    const other = askInk ? word : ink[0];
+    const wrongs = shuffle(COLORS.map(c => c[0]).filter(n => n !== correct && n !== other)).slice(0, 2);
+    return mc(askInk ? "Vilken <u>FÄRG</u> har ordet?" : "Vad <u>STÅR</u> det?", correct, [other, ...wrongs], {
+      visual: `<div class="tv" style="color:${ink[1]}">${word}</div>`, extraMs: 300,
+    });
+  },
+  function biggest() {
+    const max = Math.random() < 0.6;
+    let nums;
+    if (Math.random() < 0.55) {
+      const digs = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+      const perms = shuffle([[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]).slice(0, 4);
+      nums = perms.map(p => digs[p[0]] * 100 + digs[p[1]] * 10 + digs[p[2]]);
+    } else {
+      const s = new Set();
+      while (s.size < 4) s.add(pick([rand(1, 9) / 10, rand(11, 99) / 100, rand(101, 999) / 1000]));
+      nums = [...s];
+    }
+    const target = max ? Math.max(...nums) : Math.min(...nums);
+    const options = shuffle(nums);
+    return { title: `Vilket tal är ${max ? "STÖRST" : "MINST"}?`, options: options.map(fmt), correct: options.indexOf(target) };
+  },
+  function truefalse() {
+    let text, truth;
+    const r = Math.random();
+    if (r < 0.4) { [text, truth] = pick(FACTS); }
+    else if (r < 0.7) {
+      const a = rand(3, 12), b = rand(3, 12); truth = Math.random() < 0.5;
+      const shown = truth ? a * b : a * b + pick([-a, a, -1, 1, 2, -2, 10]);
+      text = `${a} × ${b} = ${shown}`;
+    } else {
+      const n = rand(2, 50) * 2 - 1; truth = isPrime(n);
+      text = `${n} är ett primtal`;
+    }
+    const opts = shuffle(["SANT", "FALSKT"]);
+    return { title: "Sant eller falskt?", visual: `<div class="tv small">${text}</div>`, options: opts, correct: opts.indexOf(truth ? "SANT" : "FALSKT") };
+  },
+  function count() {
+    const [e, f] = shuffle(["🐸", "🍕", "⭐", "🐝", "🍌", "👻", "🦆"]);
+    const n = rand(4, 9), m = rand(4, 8);
+    const cells = shuffle([...Array(n).fill(e), ...Array(m).fill(f)]);
+    return mc(`Hur många ${e}?`, n, nearWrongs(n, [1, 2, 3], 3, 1), { visual: `<div class="tv emoji">${cells.join(" ")}</div>`, extraMs: 1400 });
+  },
+  function category() {
+    const keys = Object.keys(CATS);
+    const cat = pick(keys);
+    const others = keys.filter(k => k !== cat).flatMap(k => CATS[k]);
+    if (Math.random() < 0.6) return mc(`Vilken är <u>INTE</u> ${cat}?`, pick(others), shuffle(CATS[cat]).slice(0, 3));
+    return mc(`Vilken <u>ÄR</u> ${cat}?`, pick(CATS[cat]), shuffle(others).slice(0, 3));
+  },
+  function colorButton() {
+    // Tryck på knappen med en viss FÄRG – men etiketterna ljuger
+    const names = ["RÖD", "BLÅ", "GRÖN", "GUL"];
+    const want = rand(0, 3);
+    const labels = shuffle(names);
+    return { title: `Tryck på den <u>${names[want]}</u> knappen!`, sub: "Knappens färg gäller, inte texten.", options: labels, correct: want, extraMs: -500 };
+  },
+];
+
+function startQuestion() {
+  let i; do { i = rand(0, QUESTIONS.length - 1); } while (i === G.lastQ);
+  G.lastQ = i;
+  const q = QUESTIONS[i]();
+  // kaos: ibland byter svaren plats mitt i frågan
+  const chaos = progress() > 0.3 && q.options.length > 2 && Math.random() < 0.3 && i !== 6;
+  startChallenge({
+    kind: "question", tag: "⚡ SNABBFRÅGA", title: q.title, duration: qDuration() + (q.extraMs || 0),
+    build(body, c) {
+      if (q.sub) body.insertAdjacentHTML("beforeend", `<p class="sub">${q.sub}</p>`);
+      if (q.visual) body.insertAdjacentHTML("beforeend", q.visual);
+      const o = makeOpts(body, q.options);
+      let swapped = false;
+      c.tick = () => {
+        if (chaos && !swapped && c.remaining < c.duration * 0.55) {
+          swapped = true;
+          const right = q.options[q.correct];
+          let next; do { next = shuffle(q.options); } while (next.indexOf(right) === q.correct);
+          q.options = next; q.correct = next.indexOf(right);
+          o.set(next); o.grid.classList.add("swapped"); toast("BYTE!", ""); beep(300, 0.1, "square", 0.06);
+        }
+      };
+      c.onInput = (type, n) => {
+        if (type !== "opt" || n > q.options.length || !armed()) return;
+        const ok = n - 1 === q.correct;
+        o.btns[q.correct].classList.add("right");
+        if (!ok) o.btns[n - 1].classList.add("wrong");
+        resolve(ok, "wrong");
+      };
+      c.onTimeout = () => o.btns[q.correct].classList.add("right");
+    }
+  });
+}
+
+/* ================= minigames – allt löses med knapp 1–4 (och stora knappen) ================= */
+const MINIGAMES = [
+  // 1. Lampjakten – tryck på knappen vars lampa lyser
+  function lampHunt() {
+    const need = 6;
+    return {
+      title: "Lampjakten!", duration: 6000,
+      build(body, c) {
+        body.insertAdjacentHTML("beforeend", `<p class="sub">Tryck på knappen som lyser · <b id="lhHits">0</b> / ${need} · fel kostar 1 s</p>`);
+        const lamps = makeLamps(body);
+        let lit = -1, hits = 0;
+        const next = () => { let n; do { n = rand(0, 3); } while (n === lit); lamps.forEach(l => l.classList.remove("on")); lit = n; lamps[n].classList.add("on"); };
+        next();
+        c.onInput = (type, n) => {
+          if (type !== "opt" || !armed()) return;
+          if (n - 1 === lit) {
+            hits++; $("lhHits").textContent = hits; beep(600 + hits * 110, 0.05, "triangle", 0.08);
+            if (hits >= need) resolve(true); else next();
+          } else {
+            c.remaining -= 1000; lamps[n - 1].classList.remove("miss"); void lamps[n - 1].offsetWidth; lamps[n - 1].classList.add("miss");
+            beep(180, 0.1, "sawtooth", 0.07);
+          }
+        };
+      }
+    };
+  },
+  // 2. Simon-minne – lamporna blinkar i en ordning, upprepa den
+  function memory() {
+    const len = progress() > 0.5 ? 5 : 4;
+    const seq = Array.from({ length: len }, () => rand(0, 3));
+    const STEP = 480, ON = 320, showMs = len * STEP + 250;
+    return {
+      title: "Kom ihåg ordningen!", duration: showMs + 4800, grace: 0,
+      build(body, c) {
+        body.insertAdjacentHTML("beforeend", `<p class="sub" id="memHint">Titta noga…</p>`);
+        const lamps = makeLamps(body);
+        body.insertAdjacentHTML("beforeend", `<div class="seqline" id="memLine"></div>`);
+        let phase = "show", pos = 0, elapsed = 0, lastLit = -2;
+        c.tick = (dt) => {
+          elapsed += dt;
+          if (phase !== "show") return;
+          const step = Math.floor(elapsed / STEP);
+          const on = step < len && (elapsed % STEP) < ON ? step : -1;
+          if (on !== lastLit) {
+            lamps.forEach(l => l.classList.remove("on"));
+            if (on >= 0) { lamps[seq[on]].classList.add("on"); beep(400 + seq[on] * 150, 0.12, "triangle", 0.08); }
+            lastLit = on;
+          }
+          if (elapsed >= showMs) { phase = "input"; $("memHint").innerHTML = "Din tur! Tryck i samma ordning."; }
+        };
+        c.onInput = (type, n) => {
+          if (type !== "opt" || phase !== "input") return;
+          const i = n - 1;
+          lamps.forEach(l => l.classList.remove("on")); lamps[i].classList.add("on");
+          setTimeout(() => lamps[i].classList.remove("on"), 150);
+          $("memLine").insertAdjacentHTML("beforeend", `<i class="key k${n}">${n}</i>`);
+          if (i !== seq[pos]) return resolve(false, "wrong");
+          pos++; beep(400 + i * 150, 0.08, "triangle", 0.08);
+          if (pos >= seq.length) resolve(true);
+        };
+      }
+    };
+  },
+  // 3. Hitta den udda – en av fyra ser annorlunda ut
+  function oddOne() {
+    const pairs = [["O", "Q"], ["E", "F"], ["M", "N"], ["6", "9"], ["b", "d"], ["p", "q"], ["8", "B"], ["W", "V"], ["C", "G"], ["R", "P"]];
+    const rounds = 3;
+    return {
+      title: "Vilken är udda?", duration: 6500,
+      build(body, c) {
+        body.insertAdjacentHTML("beforeend", `<p class="sub">Omgång <b id="oddR">1</b> / ${rounds} · fel kostar 1,5 s</p>`);
+        let round = 0, odd = 0;
+        const o = makeOpts(body, ["", "", "", ""], "glyph four");
+        const draw = () => {
+          const [a, b] = shuffle(pick(pairs)); odd = rand(0, 3);
+          o.set([0, 1, 2, 3].map(i => i === odd ? b : a));
+          o.btns.forEach(btn => btn.classList.remove("wrong"));
+        };
+        draw();
+        c.onInput = (type, n) => {
+          if (type !== "opt" || !armed()) return;
+          if (n - 1 === odd) {
+            round++; beep(700 + round * 150, 0.06, "triangle", 0.08);
+            if (round >= rounds) { o.btns[odd].classList.add("right"); return resolve(true); }
+            $("oddR").textContent = round + 1; draw();
+          } else {
+            o.btns[n - 1].classList.add("wrong"); c.remaining -= 1500; beep(200, 0.1, "sawtooth", 0.06);
+          }
+        };
+      }
+    };
+  },
+  // 4. Stavning – välj det rättstavade ordet
+  function spelling() {
+    const WORDS = [
+      ["restaurang", "resturang", "restaurange", "restorang"],
+      ["intressant", "intresant", "interessant", "intressannt"],
+      ["parallell", "paralell", "parralell", "parallel"],
+      ["sjukhus", "schukhus", "skjukhus", "sjuhkus"],
+      ["dessutom", "desutom", "dessuttom", "dessuton"],
+      ["choklad", "schoklad", "chokklad", "choclad"],
+      ["egentligen", "egentlign", "eggentligen", "egentlien"],
+      ["accepterar", "axepterar", "acceptterar", "akcepterar"],
+      ["kompis", "kompiss", "kåmpis", "kommpis"],
+      ["garage", "garasch", "garagé", "garrage"],
+      ["avundsjuk", "avunsjuk", "avundssjuk", "avundsjukk"],
+      ["självklart", "sjävklart", "sjelvklart", "självklat"],
+    ];
+    const rounds = 2;
+    const list = shuffle(WORDS).slice(0, rounds);
+    return {
+      title: "Vilket är rättstavat?", duration: 6500,
+      build(body, c) {
+        body.insertAdjacentHTML("beforeend", `<p class="sub">Ord <b id="spR">1</b> / ${rounds} · ett fel och du är ute</p>`);
+        let round = 0, correct = 0;
+        const o = makeOpts(body, ["", "", "", ""]);
+        const draw = () => { const opts = shuffle(list[round]); correct = opts.indexOf(list[round][0]); o.set(opts); };
+        draw();
+        c.onInput = (type, n) => {
+          if (type !== "opt" || !armed()) return;
+          if (n - 1 !== correct) { o.btns[n - 1].classList.add("wrong"); o.btns[correct].classList.add("right"); return resolve(false, "wrong"); }
+          round++; beep(800 + round * 150, 0.06, "triangle", 0.08);
+          if (round >= rounds) { o.btns[correct].classList.add("right"); return resolve(true); }
+          $("spR").textContent = round + 1; draw();
+        };
+        c.onTimeout = () => o.btns[correct].classList.add("right");
+      }
+    };
+  },
+  // 5. Räkna blinkarna
+  function blinks() {
+    const n = rand(4, 9);
+    const sched = []; let t = 300;
+    for (let i = 0; i < n; i++) { const on = rand(110, 180); sched.push([t, t + on]); t += on + rand(90, 330); }
+    const blinkMs = t + 200;
+    return {
+      title: "Hur många blinkar?", duration: blinkMs + 3000, grace: 0,
+      build(body, c) {
+        body.insertAdjacentHTML("beforeend", `<p class="sub" id="blHint">Räkna!</p>`);
+        const lamp = document.createElement("div");
+        lamp.className = "lamp solo"; lamp.style.setProperty("--c", "var(--hazard)"); lamp.setAttribute("aria-hidden", "true");
+        body.appendChild(lamp);
+        const answer = n, opts = shuffle([answer, ...nearWrongs(answer, [1, 2], 3, 1)]);
+        const correct = opts.indexOf(answer);
+        let o = null, elapsed = 0, wasOn = false;
+        c.tick = (dt) => {
+          elapsed += dt;
+          if (o) return;
+          const on = sched.some(([a, b]) => elapsed >= a && elapsed < b);
+          if (on !== wasOn) { lamp.classList.toggle("on", on); if (on) beep(900, 0.05, "square", 0.05); wasOn = on; }
+          if (elapsed >= blinkMs) { lamp.hidden = true; $("blHint").textContent = "Svara!"; o = makeOpts(body, opts); c.armedAt = performance.now() + 150; }
+        };
+        c.onInput = (type, k) => {
+          if (type !== "opt" || !o || !armed()) return;
+          o.btns[correct].classList.add("right");
+          if (k - 1 !== correct) o.btns[k - 1].classList.add("wrong");
+          resolve(k - 1 === correct, "wrong");
+        };
+        c.onTimeout = () => { if (o) o.btns[correct].classList.add("right"); };
+      }
+    };
+  },
+  // 6. Mosa! – stora knappen, många gånger, på kort tid
+  function mash() {
+    const need = 18;
+    return {
+      title: "MOSA STORA KNAPPEN!", duration: 4000, grace: 0, label: "kvar",
+      build(body, c) {
+        body.insertAdjacentHTML("beforeend", `<p class="sub">${need} tryck innan stapeln tar slut</p><div class="mashnum" id="mashN">0</div><p class="hint">Bara <i class="key kbig">●</i> räknas</p>`);
+        let hits = 0;
+        const zone = $("mashN");
+        zone.style.cursor = "pointer";
+        zone.addEventListener("pointerdown", (e) => { e.preventDefault(); input("press"); });
+        c.onInput = (type) => {
+          if (type !== "press") return;
+          hits++; zone.textContent = hits; sfx.press();
+          if (hits >= need) resolve(true);
+        };
+      }
+    };
+  },
+  // 7. Rör inte – varje knapptryck är fel
+  function dontPress() {
+    const lines = ["TRYCK PÅ MIG 🥺", "SNÄLLA?", "bara EN gång…", "DU VILL JU!", "+50 tryck om du trycker", "TRYCK NU!!!", "ingen ser dig", "knapp 3 är säker", "jag är så ensam"];
+    return {
+      title: "RÖR <u>INGEN</u> KNAPP!", duration: 4800, timeoutWins: true, grace: 550, label: "håll ut",
+      build(body, c) {
+        body.insertAdjacentHTML("beforeend", `<p class="sub">Inte stora knappen. Inte 1–4. Ingenting.</p><div class="baitzone"><button class="bait" id="bait" type="button">${lines[0]}</button></div>`);
+        const bait = $("bait");
+        let i = 0, acc = 0;
+        bait.addEventListener("pointerdown", (e) => { e.preventDefault(); input("press"); });
+        c.tick = (dt) => {
+          acc += dt;
+          if (acc > 600) {
+            acc = 0; i = (i + 1) % lines.length;
+            bait.textContent = lines[i];
+            bait.style.transform = `translate(${rand(-50, 50)}px, ${rand(-40, 40)}px) rotate(${rand(-8, 8)}deg) scale(${(0.9 + Math.random() * 0.3).toFixed(2)})`;
+            beep(rand(300, 900), 0.04, "square", 0.04);
+          }
+        };
+        c.onInput = () => { if (armed()) resolve(false, "wrong"); };
+      }
+    };
+  },
+];
+function startMinigame() {
+  let i; do { i = rand(0, MINIGAMES.length - 1); } while (i === G.lastMini);
+  G.lastMini = i;
+  startChallenge({ kind: "minigame", tag: "🎮 MINIGAME", ...MINIGAMES[i]() });
+}
+
+/* ================= slut ================= */
+function finish(won) {
+  state = "end";
+  C = null;
+  document.body.classList.remove("panic");
+  const s = G.stats;
+  show("end");
+  const used = G.playMs / 1000;
+  if (won) {
+    sfx.win();
+    $("endTitle").textContent = "DU KLARADE DET!";
+    $("endNum").textContent = `${fmt((G.timeLeft / 1000).toFixed(1))} s kvar`;
+    $("endSub").textContent = `${G.target} tryck på ${fmt(used.toFixed(1))} s ren trycktid`;
+    const prev = store.get(bestKey(), null);
+    const now = G.timeLeft / 1000;
+    if (prev == null || now > prev) { store.set(bestKey(), now); $("endRecord").textContent = "★ NYTT REKORD ★"; }
+    else $("endRecord").textContent = `Rekord: ${fmt(prev.toFixed(1))} s kvar`;
+  } else {
+    sfx.lose();
+    $("endTitle").textContent = "TIDEN TOG SLUT";
+    $("endNum").textContent = `${G.clicks} / ${G.target}`;
+    $("endSub").textContent = `Du hade ${G.target - G.clicks} tryck kvar.`;
+    $("endRecord").textContent = "";
+  }
+  const cps = used > 0 ? s.presses / used : 0;
+  const rows = [
+    ["SNABBFRÅGOR", `${s.qRight} / ${s.qTotal} rätt`],
+    ["MINIGAMES", `${s.mWon} / ${s.mTotal} klarade`],
+    ["STRAFF", `${s.penalties} st`],
+    ["FÖRLORAT", `−${s.secLost} s · −${s.clicksLost} tryck`],
+    ["TRYCK TOTALT", `${s.presses}`],
+    ["TEMPO", `${fmt(cps.toFixed(1))} tryck/s`],
+  ];
+  $("endStats").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  // lås en stund så att panikmosandet inte direkt startar om
+  endLockUntil = performance.now() + 1300;
+  ["againBtn", "menuBtn"].forEach(id => { $(id).disabled = true; setTimeout(() => { $(id).disabled = false; }, 1300); });
+  render();
+}
+$("againBtn").addEventListener("click", () => input("press"));
+$("menuBtn").addEventListener("click", () => input("opt", 4));
+
+/* ================= loop + rendering ================= */
+const TAUNTS = ["SNABBARE!", "MER!!", "FORTARE!", "SKYNDA!", "KÖR!!", "FÖR SEGT", "TICK TACK"];
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if (state === "play") {
+    G.timeLeft -= dt; G.playMs += dt;
+    const tl = G.timeLeft / 1000;
+    // hånande knapptext
+    if (G.playMs >= G.nextTaunt) {
+      const big = $("big"); big.textContent = pick(TAUNTS);
+      setTimeout(() => { if (state === "play") big.textContent = "TRYCK"; }, 650);
+      G.nextTaunt = G.playMs + rand(2200, 4200);
+    }
+    // hjärtslag som går fortare när tiden rinner ut
+    if (tl < 10 && G.playMs >= G.nextBeat) { sfx.heart(); G.nextBeat = G.playMs + 260 + tl * 70; }
+    if (G.timeLeft <= 0) { G.timeLeft = 0; finish(false); }
+  } else if (state === "challenge" && C && !C.resolved) {
+    C.remaining -= dt;
+    if (C.tick) C.tick(dt);
+    const sec = Math.ceil(Math.max(0, C.remaining) / 1000);
+    if (sec < C.lastSec) { C.lastSec = sec; if (sec <= 2) sfx.tick(); }
+    if (C && !C.resolved && C.remaining <= 0) {
+      C.remaining = 0;
+      if (C.timeoutWins) resolve(true);
+      else { if (C.onTimeout) C.onTimeout(); resolve(false, "timeout"); }
+    }
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+function render() {
+  if (!G) return;
+  const tl = Math.max(0, G.timeLeft / 1000);
+  $("time").textContent = fmt(tl.toFixed(1));
+  $("timeStat").classList.toggle("low", tl <= 5 && state !== "end");
+  document.body.classList.toggle("panic", tl <= 5 && (state === "play" || state === "challenge" || state === "feedback"));
+  $("count").textContent = `${G.clicks}/${G.target}`;
+  const bar = $("bar"), fill = $("fill"), label = $("barlabel");
+  if ((state === "challenge" || state === "feedback") && C) {
+    const f = Math.max(0, C.remaining / C.duration);
+    bar.className = "bar challenge" + (f < 0.35 ? " urgent" : "");
+    fill.style.width = (f * 100).toFixed(2) + "%";
+    label.textContent = `⏱ ${fmt((Math.max(0, C.remaining) / 1000).toFixed(1))} s ${C.label}`;
+    $("barcapL").textContent = C.kind === "minigame" ? "MINIGAME-TID" : "SVARSTID";
+    $("barcapR").textContent = "HUVUDKLOCKAN PAUSAD";
+  } else {
+    const left = G.target - G.clicks;
+    const now = performance.now();
+    while (G.pressTimes.length && now - G.pressTimes[0] > 1000) G.pressTimes.shift();
+    const rate = G.pressTimes.length;
+    const needed = left / Math.max(0.1, tl);
+    const behind = state === "play" && G.playMs > 1500 && rate < needed;
+    bar.className = "bar" + (behind ? " behind" : "");
+    fill.style.width = ((G.clicks / G.target) * 100).toFixed(2) + "%";
+    label.textContent = `${G.clicks} / ${G.target}  ·  ${left} kvar`;
+    $("barcapL").textContent = "FRAMSTEG";
+    $("barcapR").textContent = "🎮 = MINIGAME";
+    if (state === "play") {
+      const r = $("rate");
+      r.textContent = `${rate} tryck/s · behöver ${fmt(needed.toFixed(1))}/s`;
+      r.className = "rate " + (G.playMs < 1500 ? "" : behind ? "behind" : "ahead");
+    }
+  }
+}
+
+syncSegs();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
