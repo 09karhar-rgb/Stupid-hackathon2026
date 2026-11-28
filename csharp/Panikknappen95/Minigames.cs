@@ -205,8 +205,9 @@ sealed class Mathy : Minigame
 
 sealed class Simon : Minigame
 {
-    int[] seq;
+    int[] seq, answer;
     int pos;
+    bool backwards;
     const double StepTime = 0.5;
     double ShowTime => seq.Length * StepTime + 0.2;
     readonly List<int> typed = new();
@@ -214,9 +215,12 @@ sealed class Simon : Minigame
     protected override void Start()
     {
         Title = "KOM IHÅG";
-        int len = G.Progress > 0.5 ? 5 : 4;
+        int len = Math.Min(8, 4 + G.SimonPlays++);   // en till varje gång. för att vi kan.
         seq = Enumerable.Range(0, len).Select(_ => R.Next(1, 5)).ToArray();
-        Duration = ShowTime + 4.5;
+        backwards = len >= 5 && R.Next(100) < 40;
+        answer = backwards ? seq.Reverse().ToArray() : seq;
+        if (backwards) Title = "KOM IHÅG (BAKLÄNGES)";
+        Duration = ShowTime + 2.5 + len * 0.6;
         Grace = 0;
     }
 
@@ -237,9 +241,9 @@ sealed class Simon : Minigame
     {
         if (T < ShowTime || b == 0) return;
         typed.Add(b);
-        if (b != seq[pos]) { Lose("NÄSTAN. NEJ FÖRRESTEN, INTE ALLS."); return; }
+        if (b != answer[pos]) { Lose($"RÄTT VAR {string.Join("-", answer)}. NÄSTAN. NEJ, INTE ALLS."); return; }
         A.Beep(300 + b * 120, 0.08);
-        if (++pos >= seq.Length) Win();
+        if (++pos >= answer.Length) Win(backwards ? "BAKLÄNGES OCH ALLT. IMPONERANDE. TYP." : null);
     }
 
     public override void Draw(Retro r)
@@ -256,10 +260,10 @@ sealed class Simon : Minigame
             }
             return;
         }
-        r.Center(56, "DIN TUR. SAMMA ORDNING.", Pal.White);
+        r.Center(56, backwards ? "DIN TUR. BAKLÄNGES!" : "DIN TUR. SAMMA ORDNING.", backwards ? Pal.Yellow : Pal.White);
         for (int i = 0; i < seq.Length; i++)
         {
-            int x = 160 - seq.Length * 16 + i * 32;
+            int x = 160 - seq.Length * 18 + i * 36;
             r.Frame(x, 84, 26, 26, Pal.White);
             if (i < typed.Count) Badge(r, x + 7, 91, typed[i]);
             else r.Text(x + 10, 94, "?", Pal.LightGray);
@@ -489,5 +493,90 @@ sealed class Logic : Minigame
     {
         r.Paragraph(62, prompt, Pal.White, 26, 2);
         r.Center(140, "1   2   3   4", Pal.LightGray, 2);
+    }
+}
+
+// =====================================================================
+
+/// <summary>Vilket tryck är du på? (räknaren har kanske varit trasig, eller på romerska)</summary>
+sealed class PressQuiz : Minigame
+{
+    readonly bool afterBlackout;
+    int correctValue;
+    int[] values;
+    int right = -1, wrong = -1;
+
+    public PressQuiz(bool afterBlackout = false) { this.afterBlackout = afterBlackout; }
+
+    protected override void Start()
+    {
+        Title = afterBlackout ? "RÄKNAREN ÄR TILLBAKA FRÅN LUNCH" : "RÄKNEKONTROLL";
+        Duration = 5;
+        correctValue = G.Presses;
+        var set = new HashSet<int> { correctValue };
+        int[] deltas = { 1, 2, 3, 4, 5, 7, 10 };
+        while (set.Count < 4)
+        {
+            int v = correctValue + deltas[R.Next(deltas.Length)] * (R.Next(2) == 0 ? -1 : 1);
+            if (v >= 0) set.Add(v);
+        }
+        values = set.OrderBy(_ => R.Next()).ToArray();
+    }
+
+    protected override void OnInput(int b)
+    {
+        if (b == 0) return;
+        int i = b - 1;
+        right = Array.IndexOf(values, correctValue);
+        if (values[i] == correctValue) Win("DU KAN RÄKNA! GRATTIS TILL FÖRSTA KLASS.");
+        else { wrong = i; Lose($"DU VAR PÅ {correctValue}. INTE {values[i]}. RÄKNA BÄTTRE."); }
+    }
+
+    public override void Draw(Retro r)
+    {
+        r.Center(50, "VILKET TRYCK", Pal.White, 2);
+        r.Center(68, "ÄR DU PÅ?", Pal.White, 2);
+        if (afterBlackout) r.Center(88, "(DU RÄKNADE SJÄLV, VA?)", Pal.LightGray);
+        Options(r, 104, values.Select(v => v.ToString()).ToArray(), right, wrong);
+    }
+}
+
+// =====================================================================
+
+/// <summary>Sekvensen som visades medan du mosade. Nu ska den knappas in.</summary>
+sealed class Recall : Minigame
+{
+    readonly int[] seq;
+    readonly List<int> typed = new();
+
+    public Recall(int[] seq) { this.seq = seq; }
+
+    protected override void Start()
+    {
+        Title = "VAD VAR SEKVENSEN?";
+        Duration = 3 + seq.Length * 0.8;
+    }
+
+    protected override void OnInput(int b)
+    {
+        if (b == 0) return;
+        typed.Add(b);
+        if (b != seq[typed.Count - 1]) { Lose($"DEN VAR {string.Join("-", seq)}. DEN STOD DÄR JU."); return; }
+        A.Beep(300 + b * 120, 0.08);
+        if (typed.Count >= seq.Length) Win("WOW. DU KOMMER IHÅG SAKER.");
+    }
+
+    public override void Draw(Retro r)
+    {
+        r.Center(52, "MINNS DU SEKVENSEN", Pal.White, 2);
+        r.Center(70, "SOM VISADES NYSS?", Pal.White, 2);
+        for (int i = 0; i < seq.Length; i++)
+        {
+            int x = 160 - seq.Length * 18 + i * 36;
+            r.Frame(x, 96, 28, 28, Pal.White);
+            if (i < typed.Count) Badge(r, x + 8, 104, typed[i]);
+            else r.Text(x + 11, 107, "?", Pal.LightGray);
+        }
+        r.Center(140, "1  2  3  4", Pal.LightGray, 2);
     }
 }

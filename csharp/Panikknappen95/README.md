@@ -20,10 +20,13 @@ Ett medvetet dumt, irriterande och stressigt retrospel i C# (Windows), byggt fö
   - kosmisk strålning som tar tryck
   - baklängesläge där mos-knappen drar av
   - hån
+- **Räknaren går på lunch**: räknaren och stapeln försvinner i några tryck. Räkna själv, för sedan frågar spelet vilket tryck du är på.
+- **Memorera mitt i mosandet**: en sekvens visas kort medan du fortsätter trycka. Några tryck senare ska du knappa in den.
 - **Minigames** var 11–16:e tryck. Fel ger −10 tryck. Rätt ger ingenting.
   - CAPTCHA
   - mattesprov
-  - kom ihåg
+  - kom ihåg (en siffra längre varje gång, ibland baklänges)
+  - vilket tryck är du på?
   - reaktionstest med falskt grönt
   - rör ingenting
   - mosa

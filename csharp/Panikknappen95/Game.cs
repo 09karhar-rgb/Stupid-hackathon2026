@@ -67,6 +67,15 @@ sealed class Game
     public string Status = "";
     public string WindowTitle = "PANIKKNAPPEN 95";
     public double Progress => presses / (double)Target;
+    public int Presses => presses;
+    public int SimonPlays;
+
+    // räknaren på lunch / sekvens att memorera mitt i mosandet
+    int blackoutUntilTotal = -1;
+    int[] memSeq;
+    double memShowUntil = -1;
+    int memRecallAtTotal = -1;
+    bool Blackout => blackoutUntilTotal >= 0;
 
     static readonly string RecordFile = Path.Combine(AppContext.BaseDirectory, "rekord.txt");
 
@@ -155,6 +164,8 @@ sealed class Game
         miniWon = miniTotal = popups = lags = penalties = totalPresses = lostPresses = 0;
         counterMode = timerMode = 0;
         nextCounterMode = 3; nextTimerMode = 4;
+        SimonPlays = 0;
+        blackoutUntilTotal = -1; memSeq = null; memShowUntil = -1; memRecallAtTotal = -1;
         toasts.Clear();
         Go(State.Countdown);
     }
@@ -168,7 +179,19 @@ sealed class Game
         if (d < 0) { lostPresses++; Audio.Beep(120, 0.04); } else Audio.Press();
         Shake = Math.Max(Shake, 1);
 
-        if (presses >= Target) { presses = Target; confirmStage = 0; Audio.Alarm(); Go(State.Confirm); return; }
+        if (presses >= Target) { presses = Target; blackoutUntilTotal = -1; confirmStage = 0; Audio.Alarm(); Go(State.Confirm); return; }
+        if (Blackout && totalPresses >= blackoutUntilTotal)
+        {
+            blackoutUntilTotal = -1;
+            StartMini(new PressQuiz(true));
+            return;
+        }
+        if (memRecallAtTotal >= 0 && totalPresses >= memRecallAtTotal && playTime >= memShowUntil)
+        {
+            memRecallAtTotal = -1;
+            StartMini(new Recall(memSeq));
+            return;
+        }
         if (presses >= nextMini) StartMini();
     }
 
@@ -180,10 +203,12 @@ sealed class Game
     {
         () => new Captcha(), () => new Mathy(), () => new Simon(), () => new Reaction(),
         () => new DontTouch(), () => new Mash(), () => new Languages(), () => new Updater(), () => new Logic(),
+        () => new PressQuiz(), () => new Simon(),
     };
 
-    void StartMini()
+    void StartMini(Minigame forced = null)
     {
+        if (forced != null) { mini = forced; mini.Begin(this); miniTotal++; Audio.Alarm(); Go(State.Minigame); return; }
         if (miniBag.Count == 0)
         {
             miniBag.AddRange(Enumerable.Range(0, Minis.Length).OrderBy(_ => Rng.Next()));
@@ -231,12 +256,28 @@ sealed class Game
     void TriggerEvent()
     {
         int r = Rng.Next(100);
-        if (r < 22) OpenPopup(Pop.Lag);
-        else if (r < 36) OpenPopup(Pop.Clippy);
-        else if (r < 46) OpenPopup(Pop.Bsod);
-        else if (r < 57) OpenPopup(Pop.Cookies);
-        else if (r < 66) OpenPopup(Pop.Ad);
-        else if (r < 76)
+        bool canSpecial = !Blackout && memRecallAtTotal < 0 && presses < 85;
+        if (r < 17) OpenPopup(Pop.Lag);
+        else if (r < 28) OpenPopup(Pop.Clippy);
+        else if (r < 36) OpenPopup(Pop.Bsod);
+        else if (r < 44) OpenPopup(Pop.Cookies);
+        else if (r < 50) OpenPopup(Pop.Ad);
+        else if (r < 61 && canSpecial)
+        {
+            blackoutUntilTotal = totalPresses + Rng.Next(7, 13);
+            Toast("RÄKNAREN GÅR PÅ LUNCH. RÄKNA SJÄLV!", Pal.LightCyan, 2.5);
+            Toast("DU FÅR EN FRÅGA SENARE.", Pal.LightCyan, 2.5);
+            Audio.Alarm();
+        }
+        else if (r < 72 && canSpecial)
+        {
+            int len = Rng.Next(3, 6);
+            memSeq = Enumerable.Range(0, len).Select(_ => Rng.Next(1, 5)).ToArray();
+            memShowUntil = playTime + 1.0 + len * 0.45;
+            memRecallAtTotal = totalPresses + Rng.Next(8, 14);
+            Audio.Alarm();
+        }
+        else if (r < 80)
         {
             int n = Math.Min(presses, Rng.Next(2, 8));
             presses -= n; lostPresses += n;
@@ -244,7 +285,7 @@ sealed class Game
             Audio.Noise(0.25);
             Shake = 4;
         }
-        else if (r < 88)
+        else if (r < 90)
         {
             reverseUntil = playTime + 3.5;
             Toast("BAKLÄNGESLÄGE! MOSKNAPPEN DRAR AV!", Pal.Yellow, 2);
@@ -597,11 +638,11 @@ sealed class Game
         r.Text(10, 18, "TID KVAR", Pal.LightGray);
         r.TextShadow(10, 28, TimerText(), timeLeft < 5 ? Pal.LightRed : Pal.Yellow, 2);
         r.Text(Retro.Width - PixelFont.Measure("TRYCK", 1) - 10, 18, "TRYCK", Pal.LightGray);
-        var ct = CounterText();
+        var ct = Blackout ? "???" : CounterText();
         r.TextShadow(Retro.Width - PixelFont.Measure(ct, 2) - 10, 28, ct, Pal.White, 2);
 
         // progressbaren
-        int shown = counterMode == 4 ? Math.Clamp(presses + counterFuzz, 0, Target) : presses;
+        int shown = Blackout ? 0 : counterMode == 4 ? Math.Clamp(presses + counterFuzz, 0, Target) : presses;
         r.Rect(14, 52, 292, 26, Pal.Black);
         r.Frame(14, 52, 292, 26, Pal.White);
         int segs = 36 * shown / Target;
@@ -610,11 +651,31 @@ sealed class Game
             var c = i < 12 ? Pal.LightGreen : i < 26 ? Pal.Yellow : Pal.LightRed;
             r.Rect(18 + i * 8, 56, 6, 18, c);
         }
-        r.Center(84, $"{presses}%", Pal.White);
+        if (Blackout)
+        {
+            r.Center(60, "RÄKNAREN ÄR PÅ LUNCH", Pal.LightCyan);
+            r.Center(84, "RÄKNA SJÄLV!", Pal.LightCyan);
+        }
+        else r.Center(84, $"{presses}%", Pal.White);
 
-        string big = reverse ? "BAKLÄNGES!" : clock < tauntUntil ? "" : panic ? "SKYNDA!!!" : "MOSA!!";
+        bool memorize = playTime < memShowUntil;
+        string big = memorize ? "" : reverse ? "BAKLÄNGES!" : clock < tauntUntil ? "" : panic ? "SKYNDA!!!" : "MOSA!!";
         if (big.Length > 0 && (int)(clock * 5) % 2 == 0) r.Center(100, big, reverse ? Pal.Yellow : Pal.White, 3);
-        if (clock < tauntUntil) r.Paragraph(102, taunt, Pal.LightCyan, 26, 2);
+        if (!memorize && clock < tauntUntil) r.Paragraph(102, taunt, Pal.LightCyan, 26, 2);
+        if (memorize)
+        {
+            int w = memSeq.Length * 30 + 20;
+            r.Rect(160 - w / 2, 96, w, 50, Pal.Black);
+            r.Frame(160 - w / 2, 96, w, 50, Pal.Yellow, 2);
+            r.Center(100, "MEMORERA! (FORTSÄTT MOSA)", Pal.Yellow);
+            for (int i = 0; i < memSeq.Length; i++)
+            {
+                int x = 160 - memSeq.Length * 15 + i * 30;
+                r.Rect(x, 112, 24, 24, Minigame.KeyColors[memSeq[i]]);
+                r.Frame(x, 112, 24, 24, Pal.White);
+                r.Text(x + 7, 117, memSeq[i].ToString(), Pal.Black, 2);
+            }
+        }
         if (reverse) r.Center(128, "MOSKNAPPEN DRAR AV. TRYCK 1-4!", Pal.Yellow);
         r.Center(178, $"NÄSTA MINIGAME: {(nextMini > Target ? "ALDRIG (KANSKE)" : "SNART")}", Pal.LightGray);
         StatusLine(r);
