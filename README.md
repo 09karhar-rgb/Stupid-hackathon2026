@@ -3,27 +3,26 @@ som det låter
 
 ## PANIKKNAPPEN
 
-Tryck på knapparna ett visst antal gånger (50/100/150) innan tiden (20/30/45 s) tar slut.
-Det låter enkelt, men:
+Fyll tanken till 100 % innan tiden (30/45/60 s) tar slut. Det finns ingen knapp på skärmen, bara en stor stapel:
 
-- **Snabbfrågor** dyker upp efter ett slumpat antal tryck. Du svarar med svarsknapparna 1–4 innan stapeln är tom.
-  Ju längre du kommit, desto kortare svarstid och desto tätare frågor. Ibland byter svaren plats mitt i frågan.
-- **Minigames** väntar vid 20 %, 40 %, 60 % och 80 % (🎮 i progressbaren): Lampjakten, Kom ihåg ordningen,
-  Vilken är udda?, Stavning, Räkna blinkarna, Mosa och Rör ingen knapp.
+- **Varje tryck fyller stapeln.** Den **töms hela tiden**, snabbare ju högre du kommer och ännu snabbare om du slutar trycka.
+  Svårigheten (Lätt/Normal/Panik) styr hur snabbt den läcker.
+- **Snabbfrågor** dyker upp efter ett slumpat antal tryck. Du svarar med knapparna 1–4. Stapeln läcker medan du svarar.
+  Ibland byter svaren plats mitt i frågan.
+- **Minigames** väntar första gången du når 25 %, 50 % och 75 % (🎮 i stapeln): Lampjakten, Kom ihåg ordningen,
+  Vilken är udda?, Stavning, Räkna blinkarna, Mosa och Rör ingen knapp. Klarar du ett får du +6 %.
 - **Straff** vid fel svar eller för långsamt svar: du förlorar **sekunder** (3 s, eller 5 s i minigames) eller
-  **tryck** (5, eller 10 i minigames).
-- **Progressbaren** visar hur långt du kommit. Under en fråga eller ett minigame visar den i stället hur lång tid
-  du har kvar att svara. Huvudklockan står still under tiden.
-- Stressmoment: hjärtslag när tiden börjar ta slut, panikläge de sista 5 sekunderna, en tempomätare som visar
-  om du ligger efter, och en knapp som hånar dig.
+  **procent** (12 %, eller 20 % i minigames).
+- Stressmoment: stapeln skakar och blir röd när den töms snabbt, hjärtslag när tiden börjar ta slut,
+  panikläge de sista 5 sekunderna och en text som hånar dig.
 
 ### Spela med Arduino-knappar
 
-Spelet styrs med **4 fysiska knappar** kopplade till en Arduino. En extra stor TRYCK-knapp går också att koppla in.
+Spelet styrs med **4 fysiska knappar** kopplade till en Arduino, plus en valfri femte mos-knapp.
 
 - **När du mosar:** alla knappar räknas som TRYCK.
 - **När en fråga eller ett minigame visas:** knapp 1–4 väljer alternativ 1–4. Varje alternativ har samma färg som sin knapp (1 röd, 2 blå, 3 grön, 4 gul).
-- **I menyn:** knapp 1 byter mål, knapp 2 byter tid, knapp 3 eller 4 startar.
+- **I menyn:** knapp 1 byter svårighet, knapp 2 byter tid, knapp 3 eller 4 startar.
 - **På slutskärmen:** knapp 1–3 spelar igen, knapp 4 går till menyn.
 
 #### Steg för steg

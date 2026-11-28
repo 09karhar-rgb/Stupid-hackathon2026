@@ -92,7 +92,8 @@ button:focus-visible { outline: 3px solid var(--hazard); outline-offset: 3px; }
   height: 12px; border: var(--border); border-radius: 6px;
   background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, #15181d 14px 28px);
 }
-body.panic .hazard { animation: stripes .35s linear infinite; background-size: 40px 40px; }
+body.panic .hazard { animation: hazardrun .35s linear infinite; background-size: 40px 40px; }
+@keyframes hazardrun { to { background-position: 40px 0; } }
 
 /* ---------- HUD ---------- */
 .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -106,35 +107,43 @@ body.panic .hazard { animation: stripes .35s linear infinite; background-size: 4
 .stat.low .val { color: #ff5a64; animation: blink .4s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .4; } }
 
-/* ---------- progress bar ---------- */
+/* ---------- tanken (huvudstapeln) ---------- */
 .barwrap { display: flex; flex-direction: column; gap: 6px; }
-.barcap { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .72rem; font-weight: 800; letter-spacing: .14em; color: var(--muted); }
+.barcap { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .72rem; font-weight: 800; letter-spacing: .14em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.barcap .down { color: var(--bad); }
+.barcap .up { color: var(--good); }
 .bar {
-  position: relative; height: 50px;
-  border: var(--border); border-radius: 14px; background: var(--track);
-  overflow: hidden; box-shadow: var(--shadow);
+  position: relative; height: clamp(120px, 24vh, 190px);
+  border: 4px solid var(--ink); border-radius: 20px; background: var(--track);
+  overflow: hidden; box-shadow: var(--shadow); cursor: pointer; touch-action: manipulation;
 }
-.fill { position: absolute; inset: 0 auto 0 0; width: 0%; background: var(--good); transition: width .08s linear; }
-.bar.behind .fill { background: #ff8a00; }
-.bar.challenge .fill {
-  background: repeating-linear-gradient(-45deg, var(--hazard) 0 16px, #ffb000 16px 32px);
-  background-size: 45px 45px; animation: stripes .6s linear infinite; transition: none;
+.fill {
+  position: absolute; inset: 0 auto 0 0; width: 0%;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.18) 0 18px, transparent 18px 36px),
+    var(--good);
+  background-size: 51px 51px, auto;
+  animation: stripes 1.2s linear infinite;
+  transition: width .06s linear;
+  border-right: 4px solid var(--ink);
 }
-.bar.challenge.urgent .fill { background: repeating-linear-gradient(-45deg, var(--bad) 0 16px, #b3001f 16px 32px); background-size: 45px 45px; animation-duration: .25s; }
-.bar.challenge.urgent { animation: buzz .1s linear infinite; }
-@keyframes stripes { to { background-position: 45px 0; } }
-@keyframes buzz { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.bar.draining .fill { background-color: #ff8a00; animation-duration: .5s; }
+.bar.critical .fill { background-color: var(--bad); animation-duration: .25s; }
+.bar.critical { animation: buzz .09s linear infinite; }
+.bar.hit .fill { filter: brightness(1.25); }
+@keyframes stripes { to { background-position: 51px 0, 0 0; } }
+@keyframes buzz { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 .barlabel {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-size: clamp(.85rem, 3.6vw, 1.05rem);
-  color: #15181d; text-shadow: 0 0 6px rgba(255,255,255,.9);
-  font-variant-numeric: tabular-nums; white-space: nowrap; z-index: 2;
+  font-family: var(--font-display); font-size: clamp(2.6rem, 13vw, 4.6rem);
+  color: #15181d; text-shadow: 0 0 10px rgba(255,255,255,.9), 0 0 2px #fff;
+  font-variant-numeric: tabular-nums; white-space: nowrap; z-index: 2; pointer-events: none;
 }
-.tick { position: absolute; top: 0; bottom: 0; width: 3px; background: #15181d; opacity: .55; z-index: 1; }
-.tick::after { content: "🎮"; position: absolute; top: 2px; left: 5px; font-size: .75rem; }
-.tick.done { opacity: .2; }
+.tick { position: absolute; top: 0; bottom: 0; width: 3px; background: #15181d; opacity: .5; z-index: 1; pointer-events: none; }
+.tick::after { content: "🎮"; position: absolute; top: 4px; left: 6px; font-size: .9rem; }
+.tick.done { opacity: .18; }
 .tick.done::after { content: "✓"; font-weight: 800; color: #15181d; }
-.bar.challenge .tick { display: none; }
+.tick.goal { opacity: 0; }
 
 /* ---------- stage ---------- */
 .stage {
@@ -191,27 +200,24 @@ body.panic .stage { animation: panicglow .5s ease-in-out infinite; }
 .k1 { background: var(--b1); } .k2 { background: var(--b2); } .k3 { background: var(--b3); } .k4 { background: var(--b4); }
 .kbig { background: var(--button); color: #fff; border-radius: 50%; }
 
-/* big button */
-.housing {
-  width: min(270px, 70vw); aspect-ratio: 1; max-width: 100%; border-radius: 50%; display: grid; place-items: center;
-  background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, #15181d 14px 28px);
-  border: var(--border); box-shadow: var(--shadow);
+/* spelskärm – ingen synlig knapp */
+.play { cursor: pointer; touch-action: manipulation; }
+.status {
+  font-family: var(--font-display); font-size: clamp(2.6rem, 14vw, 4.4rem); line-height: 1;
+  text-wrap: balance; transition: transform .05s;
 }
-.big {
-  width: 80%; aspect-ratio: 1; border-radius: 50%; border: 4px solid #15181d;
-  background: radial-gradient(circle at 35% 30%, #ff7a80 0 12%, var(--button) 45%, var(--button-dark) 100%);
-  box-shadow: 0 10px 0 var(--button-dark), 0 12px 0 #15181d;
-  color: #fff; font-family: var(--font-display); font-size: clamp(1.4rem, 7vw, 2.1rem);
-  text-shadow: 0 3px 0 rgba(0,0,0,.35); cursor: pointer; transform: translateY(-6px);
-  transition: transform .05s, box-shadow .05s; padding: 0 6px; line-height: 1.05;
-}
-.big.down, .big:active { transform: translateY(4px); box-shadow: 0 0 0 var(--button-dark), 0 2px 0 #15181d; }
-.big:disabled { cursor: default; filter: saturate(.6); }
-body.panic .housing { animation: buzz .15s linear infinite; }
+.status.warn { color: var(--bad); animation: buzz .1s linear infinite; }
+.status.pop { transform: scale(1.06); }
 .hint { margin: 0; color: var(--muted); font-size: .85rem; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .rate { font-family: var(--font-display); font-size: 1rem; min-height: 1.3em; font-variant-numeric: tabular-nums; }
 .rate.behind { color: var(--bad); }
 .rate.ahead { color: var(--good); }
+/* svarstid under frågor/minigames */
+.anstimer { position: relative; width: 100%; height: 26px; border: 2px solid var(--ink); border-radius: 8px; background: var(--track); overflow: hidden; }
+.ansfill { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(-45deg, var(--hazard) 0 12px, #ffb000 12px 24px); }
+.anstimer.urgent .ansfill { background: var(--bad); }
+.anstimer.urgent { animation: buzz .1s linear infinite; }
+.anslabel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: .85rem; color: #15181d; text-shadow: 0 0 4px #fff; font-variant-numeric: tabular-nums; }
 
 /* challenge */
 .ch { justify-content: flex-start; gap: 12px; }
@@ -302,16 +308,16 @@ body.panic .housing { animation: buzz .15s linear infinite; }
   <div class="hazard" aria-hidden="true"></div>
 
   <section class="hud">
-    <div class="stat" id="timeStat"><span class="lbl">TID KVAR</span><span class="val" id="time">30,0</span></div>
-    <div class="stat"><span class="lbl">TRYCK</span><span class="val" id="count">0/100</span></div>
+    <div class="stat" id="timeStat"><span class="lbl">TID KVAR</span><span class="val" id="time">45,0</span></div>
+    <div class="stat"><span class="lbl">TEMPO</span><span class="val" id="tempo">0 /s</span></div>
   </section>
 
   <div class="barwrap">
-    <div class="barcap"><span id="barcapL">FRAMSTEG</span><span id="barcapR">🎮 = MINIGAME</span></div>
+    <div class="barcap"><span id="barcapL">TANKEN · FYLL TILL 100 %</span><span id="barcapR">🎮 VID 25 · 50 · 75 %</span></div>
     <div class="bar" id="bar">
       <div class="fill" id="fill"></div>
       <div id="ticks"></div>
-      <div class="barlabel" id="barlabel">0 / 100</div>
+      <div class="barlabel" id="barlabel">0 %</div>
     </div>
   </div>
 
@@ -320,22 +326,22 @@ body.panic .housing { animation: buzz .15s linear infinite; }
 
     <!-- MENY -->
     <div class="screen menu" id="menu">
-      <h2>Tryck på knappen. Mycket. Snabbt.</h2>
+      <h2>Fyll tanken. Den läcker.</h2>
       <ul class="rules">
-        <li><b class="k">1</b><span>Nå målet innan klockan når noll.</span></li>
-        <li><b class="k">?</b><span>Mitt i allt kommer <b>snabbfrågor</b>. Svara med knapp 1–4 innan stapeln är tom.</span></li>
-        <li><b class="k">🎮</b><span>Vid varje 🎮 i stapeln väntar ett <b>minigame</b>.</span></li>
-        <li><b class="k">✗</b><span>Fel eller för sent: du tappar <b>sekunder</b> eller <b>tryck</b>. Ingen nåd.</span></li>
+        <li><b class="k">▲</b><span>Varje tryck fyller stapeln. Nå <b>100 %</b> innan klockan når noll.</span></li>
+        <li><b class="k">▼</b><span>Den töms <b>hela tiden</b>. Snabbare ju högre du kommer, och ännu snabbare om du slutar trycka.</span></li>
+        <li><b class="k">?</b><span><b>Snabbfrågor</b> och <b>minigames</b> (🎮) avbryter dig. Stapeln läcker medan du svarar.</span></li>
+        <li><b class="k">✗</b><span>Fel eller för sent: du tappar <b>sekunder</b> eller <b>procent</b>. Ingen nåd.</span></li>
       </ul>
       <div class="settings">
-        <div class="setrow"><span><i class="key k1">1</i>MÅL</span>
-          <div class="seg" id="segTarget">
-            <button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="150">150</button>
+        <div class="setrow"><span><i class="key k1">1</i>LÄCKA</span>
+          <div class="seg" id="segLevel">
+            <button type="button" data-v="1">LÄTT</button><button type="button" data-v="2">NORMAL</button><button type="button" data-v="3">PANIK</button>
           </div>
         </div>
         <div class="setrow"><span><i class="key k2">2</i>TID</span>
           <div class="seg" id="segTime">
-            <button type="button" data-v="20">20 s</button><button type="button" data-v="30">30 s</button><button type="button" data-v="45">45 s</button>
+            <button type="button" data-v="30">30 s</button><button type="button" data-v="45">45 s</button><button type="button" data-v="60">60 s</button>
           </div>
         </div>
       </div>
@@ -347,7 +353,7 @@ body.panic .housing { animation: buzz .15s linear infinite; }
           <button class="serialbtn" id="serialBtn" type="button">🔌 Anslut Arduino</button>
         </div>
         <small id="serialStatus">Koppla in Arduinon med USB och klicka <b>Anslut Arduino</b>. Tryck sedan på dina knappar: rätt ruta ovan ska lysa.</small>
-        <small><b id="lastBtn">Ingen knapp tagen emot än.</b> Starta med knapp 3 eller 4 (eller stora knappen).</small>
+        <small><b id="lastBtn">Ingen knapp tagen emot än.</b> Starta med knapp 3 eller 4.</small>
       </div>
       <div class="best" id="bestMenu"></div>
       <button class="cta" id="startBtn" type="button">STARTA</button>
@@ -355,14 +361,15 @@ body.panic .housing { animation: buzz .15s linear infinite; }
     </div>
 
     <!-- SPEL -->
-    <div class="screen" id="play" hidden>
-      <div class="housing"><button class="big" id="big" type="button">TRYCK</button></div>
+    <div class="screen play" id="play" hidden>
+      <div class="status" id="status">TRYCK!</div>
       <div class="rate" id="rate"></div>
-      <p class="hint">Mosa vilken knapp som helst på Arduinon</p>
+      <p class="hint">Mosa valfri knapp på Arduinon, tryck på en tangent eller var som helst på skärmen</p>
     </div>
 
     <!-- UTMANING -->
     <div class="screen ch" id="challenge" hidden>
+      <div class="anstimer" id="ansTimer"><div class="ansfill" id="ansFill"></div><span class="anslabel" id="ansLabel"></span></div>
       <div class="chtag" id="chTag">SNABBFRÅGA</div>
       <h2 class="chtitle" id="chTitle"></h2>
       <div class="chbody" id="chBody"></div>
@@ -428,23 +435,24 @@ $("mute").addEventListener("click", () => { muted = !muted; store.set("pk-muted"
 renderMute();
 
 /* ================= inställningar ================= */
-const OPTS = { target: [50, 100, 150], time: [20, 30, 45] };
-const cfg = store.get("pk-cfg", { target: 100, time: 30 });
-if (!OPTS.target.includes(cfg.target)) cfg.target = 100;
-if (!OPTS.time.includes(cfg.time)) cfg.time = 30;
-const segs = { target: $("segTarget"), time: $("segTime") };
+const OPTS = { level: [1, 2, 3], time: [30, 45, 60] };
+const LEVEL_NAMES = { 1: "LÄTT", 2: "NORMAL", 3: "PANIK" };
+const cfg = store.get("pk2-cfg", { level: 2, time: 45 });
+if (!OPTS.level.includes(cfg.level)) cfg.level = 2;
+if (!OPTS.time.includes(cfg.time)) cfg.time = 45;
+const segs = { level: $("segLevel"), time: $("segTime") };
 function syncSegs() {
   for (const key in segs) segs[key].querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === cfg[key])));
-  store.set("pk-cfg", cfg); renderBest(); resetHud();
+  store.set("pk2-cfg", cfg); renderBest(); resetHud();
 }
 for (const key in segs) segs[key].addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return; cfg[key] = +b.dataset.v; syncSegs();
 });
 function cycle(key) { const l = OPTS[key]; cfg[key] = l[(l.indexOf(cfg[key]) + 1) % l.length]; syncSegs(); beep(700, 0.05, "triangle", 0.07); }
-const bestKey = () => `pk-best-${cfg.target}-${cfg.time}`;
+const bestKey = () => `pk2-best-${cfg.level}-${cfg.time}`;
 function renderBest() {
   const b = store.get(bestKey(), null);
-  $("bestMenu").textContent = b != null ? `Rekord (${cfg.target} tryck / ${cfg.time} s): ${fmt(b.toFixed(1))} s kvar` : "Inget rekord än för den här nivån.";
+  $("bestMenu").textContent = b != null ? `Rekord (${LEVEL_NAMES[cfg.level]} / ${cfg.time} s): ${fmt(b.toFixed(1))} s kvar` : "Inget rekord än för den här nivån.";
 }
 
 /* ================= state ================= */
@@ -455,28 +463,32 @@ let endLockUntil = 0;
 const screens = ["menu", "play", "challenge", "end"];
 function show(name) { screens.forEach(s => $(s).hidden = s !== name); }
 
-function milestoneList(target) { return [1, 2, 3, 4].map(k => ({ at: Math.round(target * k / 5), done: false })); }
+/* Tankens fysik (procent per sekund) */
+const GAIN = 1.6;                         // varje tryck
+const DRAIN = { 1: 4.5, 2: 7, 3: 9 };   // grundläckage per svårighet
+function milestoneList() { return [25, 50, 75].map(at => ({ at, done: false })); }
 function resetHud() {
   $("time").textContent = fmt(cfg.time.toFixed(1));
-  $("count").textContent = `0/${cfg.target}`;
+  $("tempo").textContent = "0 /s";
   $("fill").style.width = "0%";
-  $("barlabel").textContent = `0 / ${cfg.target}`;
+  $("barlabel").textContent = "0 %";
   $("bar").className = "bar";
-  buildTicks(cfg.target, milestoneList(cfg.target));
+  buildTicks(milestoneList());
 }
-function buildTicks(target, ms) {
-  $("ticks").innerHTML = ms.map(m => `<div class="tick${m.done ? " done" : ""}" style="left:calc(${(m.at / target) * 100}% - 1.5px)"></div>`).join("");
+function buildTicks(ms) {
+  $("ticks").innerHTML = ms.map(m => `<div class="tick${m.done ? " done" : ""}" style="left:calc(${m.at}% - 1.5px)"></div>`).join("");
 }
 
 function newGame() {
   G = {
-    target: cfg.target, total: cfg.time * 1000, timeLeft: cfg.time * 1000, clicks: 0,
-    nextQ: rand(5, 11), milestones: milestoneList(cfg.target), lastMini: -1, lastQ: -1,
-    stats: { presses: 0, qTotal: 0, qRight: 0, mTotal: 0, mWon: 0, penalties: 0, secLost: 0, clicksLost: 0 },
-    playMs: 0, pressTimes: [], nextTaunt: rand(2500, 4500), nextBeat: 0,
+    total: cfg.time * 1000, timeLeft: cfg.time * 1000, level: 0, peak: 0, netRate: 0, frameLevel: 0,
+    nextQ: rand(8, 14), milestones: milestoneList(), lastMini: -1, lastQ: -1,
+    stats: { presses: 0, qTotal: 0, qRight: 0, mTotal: 0, mWon: 0, penalties: 0, secLost: 0, pctLost: 0 },
+    playMs: 0, pressTimes: [], lastPress: performance.now(), nextTaunt: rand(2500, 4500), tauntUntil: 0, taunt: "", nextBeat: 0,
   };
-  buildTicks(G.target, G.milestones);
+  buildTicks(G.milestones);
 }
+function addLevel(d) { G.level = Math.min(100, Math.max(0, G.level + d)); G.peak = Math.max(G.peak, G.level); }
 
 /* ================= INPUT – en väg in för mus, tangentbord och Arduino ================= */
 // type: "press" (stora knappen) eller "opt" (svarsknapp n = 1..4)
@@ -486,7 +498,7 @@ function input(type, n) {
   switch (state) {
     case "menu":
       if (type === "press" || n === 3 || n === 4) startGame();
-      else if (n === 1) cycle("target");
+      else if (n === 1) cycle("level");
       else if (n === 2) cycle("time");
       break;
     case "play":
@@ -577,15 +589,15 @@ function startGame() {
   newGame();
   show("play");
   state = "countdown";
-  const big = $("big");
-  big.disabled = true;
+  const st = $("status");
+  st.className = "status";
   $("rate").textContent = "";
   const steps = ["3", "2", "1"];
   let i = 0;
   const step = () => {
     if (state !== "countdown") return;
-    if (i < steps.length) { big.textContent = steps[i]; beep(600, 0.08, "square", 0.07); i++; setTimeout(step, 520); }
-    else { big.textContent = "TRYCK"; big.disabled = false; beep(1100, 0.15, "square", 0.08); state = "play"; }
+    if (i < steps.length) { st.textContent = steps[i]; beep(600, 0.08, "square", 0.07); i++; setTimeout(step, 520); }
+    else { st.textContent = "TRYCK!"; beep(1100, 0.15, "square", 0.08); G.lastPress = performance.now(); state = "play"; }
   };
   step();
 }
@@ -594,22 +606,29 @@ function toMenu() { state = "menu"; document.body.classList.remove("panic"); sho
 
 /* ================= tryck ================= */
 function press() {
-  G.clicks++; G.stats.presses++;
-  G.pressTimes.push(performance.now());
+  const now = performance.now();
+  G.stats.presses++;
+  G.pressTimes.push(now);
+  G.lastPress = now;
   sfx.press();
-  const big = $("big");
-  big.classList.add("down"); setTimeout(() => big.classList.remove("down"), 45);
-  if (G.clicks >= G.target) { G.clicks = G.target; return finish(true); }
-  const m = G.milestones.find(m => !m.done && G.clicks >= m.at);
-  if (m) { m.done = true; buildTicks(G.target, G.milestones); return startMinigame(); }
-  if (G.clicks >= G.nextQ) startQuestion();
+  addLevel(GAIN);
+  const bar = $("bar"); bar.classList.add("hit"); setTimeout(() => bar.classList.remove("hit"), 50);
+  const st = $("status"); st.classList.add("pop"); setTimeout(() => st.classList.remove("pop"), 50);
+  if (G.level >= 100) return finish(true);
+  const m = G.milestones.find(m => !m.done && G.level >= m.at);
+  if (m) { m.done = true; buildTicks(G.milestones); return startMinigame(); }
+  if (G.stats.presses >= G.nextQ) startQuestion();
 }
-$("big").addEventListener("pointerdown", (e) => { e.preventDefault(); input("press"); });
+// ingen synlig knapp: tryck var som helst på spelytan eller på stapeln
+["play", "bar"].forEach(id => $(id).addEventListener("pointerdown", (e) => {
+  if (state !== "play") return;
+  e.preventDefault(); input("press");
+}));
 
 /* ================= utmaningar (gemensamt) ================= */
 const GRACE = 300; // ms då svarsknappar inte tar emot – så att du inte råkar svara i farten
 function armed() { return C && !C.resolved && performance.now() >= C.armedAt; }
-function progress() { return G ? G.clicks / G.target : 0; }
+function progress() { return G ? G.level / 100 : 0; }
 
 function startChallenge(opts) {
   state = "challenge";
@@ -639,7 +658,7 @@ function resolve(success, why) {
   state = "feedback";
   if (success) {
     sfx.good();
-    if (mini) { G.stats.mWon++; G.timeLeft += 1500; toast("KLARAT! +1,5 s", "good"); }
+    if (mini) { G.stats.mWon++; addLevel(6); toast("KLARAT! +6 %", "good"); }
     else { G.stats.qRight++; toast(pick(["RÄTT!", "SNYGGT!", "JAPP!", "KORREKT!"]), "good"); }
     flash("good");
   } else {
@@ -652,11 +671,11 @@ function resolve(success, why) {
     if (G.timeLeft <= 0) { G.timeLeft = 0; return finish(false); }
     // ju längre du kommit, desto tätare frågor
     const p = progress();
-    G.nextQ = G.clicks + rand(Math.max(3, 5 - Math.round(p * 2)), 11 - Math.round(p * 4));
+    G.nextQ = G.stats.presses + rand(Math.max(5, 9 - Math.round(p * 4)), 15 - Math.round(p * 5));
     C = null;
     G.pressTimes = [];
+    G.lastPress = performance.now();
     state = "play";
-    $("big").textContent = "TRYCK";
     show("play");
   }, mini ? 800 : 600);
 }
@@ -669,10 +688,10 @@ function applyPenalty(size, why) {
     G.timeLeft -= s * 1000; G.stats.secLost += s;
     toast(`${prefix}−${s} s`, "bad");
   } else {
-    const n = size === "big" ? 10 : 5;
-    const lost = Math.min(n, G.clicks);
-    G.clicks -= lost; G.stats.clicksLost += lost;
-    toast(`${prefix}−${n} tryck`, "bad");
+    const n = size === "big" ? 20 : 12;
+    const lost = Math.min(n, G.level);
+    addLevel(-n); G.stats.pctLost += Math.round(lost);
+    toast(`${prefix}−${n} %`, "bad");
   }
 }
 
@@ -1080,7 +1099,7 @@ function finish(won) {
     sfx.win();
     $("endTitle").textContent = "DU KLARADE DET!";
     $("endNum").textContent = `${fmt((G.timeLeft / 1000).toFixed(1))} s kvar`;
-    $("endSub").textContent = `${G.target} tryck på ${fmt(used.toFixed(1))} s ren trycktid`;
+    $("endSub").textContent = `Tanken full på ${fmt(used.toFixed(1))} s ren trycktid (${LEVEL_NAMES[cfg.level]})`;
     const prev = store.get(bestKey(), null);
     const now = G.timeLeft / 1000;
     if (prev == null || now > prev) { store.set(bestKey(), now); $("endRecord").textContent = "★ NYTT REKORD ★"; }
@@ -1088,8 +1107,8 @@ function finish(won) {
   } else {
     sfx.lose();
     $("endTitle").textContent = "TIDEN TOG SLUT";
-    $("endNum").textContent = `${G.clicks} / ${G.target}`;
-    $("endSub").textContent = `Du hade ${G.target - G.clicks} tryck kvar.`;
+    $("endNum").textContent = `${Math.floor(G.level)} %`;
+    $("endSub").textContent = `Som mest nådde du ${Math.floor(G.peak)} %.`;
     $("endRecord").textContent = "";
   }
   const cps = used > 0 ? s.presses / used : 0;
@@ -1097,7 +1116,7 @@ function finish(won) {
     ["SNABBFRÅGOR", `${s.qRight} / ${s.qTotal} rätt`],
     ["MINIGAMES", `${s.mWon} / ${s.mTotal} klarade`],
     ["STRAFF", `${s.penalties} st`],
-    ["FÖRLORAT", `−${s.secLost} s · −${s.clicksLost} tryck`],
+    ["FÖRLORAT", `−${s.secLost} s · −${s.pctLost} %`],
     ["TRYCK TOTALT", `${s.presses}`],
     ["TEMPO", `${fmt(cps.toFixed(1))} tryck/s`],
   ];
@@ -1111,20 +1130,30 @@ $("againBtn").addEventListener("click", () => input("press"));
 $("menuBtn").addEventListener("click", () => input("opt", 4));
 
 /* ================= loop + rendering ================= */
-const TAUNTS = ["SNABBARE!", "MER!!", "FORTARE!", "SKYNDA!", "KÖR!!", "FÖR SEGT", "TICK TACK"];
+const TAUNTS = ["SNABBARE!", "MER!!", "FORTARE!", "SKYNDA!", "KÖR!!", "FÖR SEGT", "TICK TACK", "DET LÄCKER"];
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(100, now - last); last = now;
-  if (state === "play") {
-    G.timeLeft -= dt; G.playMs += dt;
-    const tl = G.timeLeft / 1000;
-    // hånande knapptext
-    if (G.playMs >= G.nextTaunt) {
-      const big = $("big"); big.textContent = pick(TAUNTS);
-      setTimeout(() => { if (state === "play") big.textContent = "TRYCK"; }, 650);
-      G.nextTaunt = G.playMs + rand(2200, 4200);
+  const live = state === "play" || state === "challenge" || state === "feedback";
+  if (live) {
+    const inPlay = state === "play";
+    if (inPlay) { G.timeLeft -= dt; G.playMs += dt; }
+    // läckaget växer med nivån och med tiden; slutar du trycka rusar det iväg
+    let drain = DRAIN[cfg.level] * (0.6 + 0.6 * G.level / 100) * (1 + Math.min(G.playMs, 60000) / 120000);
+    if (inPlay) {
+      const idle = now - G.lastPress;
+      if (idle > 250) drain *= 1 + Math.min(2.5, (idle - 250) / 400);
+    } else {
+      drain *= 0.45; // stapeln läcker även medan du svarar
     }
-    // hjärtslag som går fortare när tiden rinner ut
+    addLevel(-drain * dt / 1000);
+    const inst = dt > 0 ? (G.level - G.frameLevel) / (dt / 1000) : 0;
+    G.netRate = G.netRate * 0.9 + inst * 0.1;
+    G.frameLevel = G.level;
+  }
+  if (state === "play") {
+    const tl = G.timeLeft / 1000;
+    if (G.playMs >= G.nextTaunt) { G.taunt = pick(TAUNTS); G.tauntUntil = now + 650; G.nextTaunt = G.playMs + rand(2200, 4200); }
     if (tl < 10 && G.playMs >= G.nextBeat) { sfx.heart(); G.nextBeat = G.playMs + 260 + tl * 70; }
     if (G.timeLeft <= 0) { G.timeLeft = 0; finish(false); }
   } else if (state === "challenge" && C && !C.resolved) {
@@ -1144,36 +1173,47 @@ function loop(now) {
 
 function render() {
   if (!G) return;
+  const now = performance.now();
+  const live = state === "play" || state === "challenge" || state === "feedback";
   const tl = Math.max(0, G.timeLeft / 1000);
   $("time").textContent = fmt(tl.toFixed(1));
   $("timeStat").classList.toggle("low", tl <= 5 && state !== "end");
-  document.body.classList.toggle("panic", tl <= 5 && (state === "play" || state === "challenge" || state === "feedback"));
-  $("count").textContent = `${G.clicks}/${G.target}`;
-  const bar = $("bar"), fill = $("fill"), label = $("barlabel");
+  document.body.classList.toggle("panic", live && (tl <= 5 || G.netRate < -12));
+
+  while (G.pressTimes.length && now - G.pressTimes[0] > 1000) G.pressTimes.shift();
+  const rate = G.pressTimes.length;
+  $("tempo").textContent = `${rate} /s`;
+
+  // tanken
+  const bar = $("bar");
+  const falling = live && G.netRate < -1;
+  const critical = live && G.netRate < -9;
+  bar.className = "bar" + (falling ? " draining" : "") + (critical ? " critical" : "");
+  $("fill").style.width = G.level.toFixed(2) + "%";
+  $("barlabel").textContent = `${Math.floor(G.level)} %`;
+  const capL = $("barcapL");
+  if (live) {
+    const r = Math.round(Math.abs(G.netRate));
+    capL.innerHTML = G.netRate < -0.5 ? `<span class="down">▼ ${r} %/s · DEN TÖMS</span>` : G.netRate > 0.5 ? `<span class="up">▲ ${r} %/s</span>` : "STILLA";
+  } else {
+    capL.textContent = "TANKEN · FYLL TILL 100 %";
+  }
+
   if ((state === "challenge" || state === "feedback") && C) {
     const f = Math.max(0, C.remaining / C.duration);
-    bar.className = "bar challenge" + (f < 0.35 ? " urgent" : "");
-    fill.style.width = (f * 100).toFixed(2) + "%";
-    label.textContent = `⏱ ${fmt((Math.max(0, C.remaining) / 1000).toFixed(1))} s ${C.label}`;
-    $("barcapL").textContent = C.kind === "minigame" ? "MINIGAME-TID" : "SVARSTID";
-    $("barcapR").textContent = "HUVUDKLOCKAN PAUSAD";
-  } else {
-    const left = G.target - G.clicks;
-    const now = performance.now();
-    while (G.pressTimes.length && now - G.pressTimes[0] > 1000) G.pressTimes.shift();
-    const rate = G.pressTimes.length;
-    const needed = left / Math.max(0.1, tl);
-    const behind = state === "play" && G.playMs > 1500 && rate < needed;
-    bar.className = "bar" + (behind ? " behind" : "");
-    fill.style.width = ((G.clicks / G.target) * 100).toFixed(2) + "%";
-    label.textContent = `${G.clicks} / ${G.target}  ·  ${left} kvar`;
-    $("barcapL").textContent = "FRAMSTEG";
-    $("barcapR").textContent = "🎮 = MINIGAME";
-    if (state === "play") {
-      const r = $("rate");
-      r.textContent = `${rate} tryck/s · behöver ${fmt(needed.toFixed(1))}/s`;
-      r.className = "rate " + (G.playMs < 1500 ? "" : behind ? "behind" : "ahead");
-    }
+    $("ansFill").style.width = (f * 100).toFixed(2) + "%";
+    $("ansTimer").classList.toggle("urgent", f < 0.35);
+    $("ansLabel").textContent = `⏱ ${fmt((Math.max(0, C.remaining) / 1000).toFixed(1))} s ${C.label}`;
+  }
+  if (state === "play") {
+    const st = $("status");
+    const warn = critical || (now - G.lastPress > 600);
+    st.textContent = now < G.tauntUntil ? G.taunt : warn ? "DET RINNER UT!" : "TRYCK!";
+    st.classList.toggle("warn", warn);
+    const need = DRAIN[cfg.level] * (0.6 + 0.6 * G.level / 100) / GAIN;
+    const r = $("rate");
+    r.textContent = `${rate} tryck/s · ${fmt(need.toFixed(1))}/s håller nivån`;
+    r.className = "rate " + (G.playMs < 1000 ? "" : rate < need ? "behind" : "ahead");
   }
 }
 
