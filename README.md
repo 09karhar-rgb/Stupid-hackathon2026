@@ -43,3 +43,5 @@ Har du en Leonardo, Micro eller Pro Micro kan du i stället avkommentera `#defin
 kortet som ett tangentbord och du behöver inte klicka Anslut.
 
 Utan Arduino kan du testa med tangenterna `1`–`4` (eller piltangenterna) och mellanslag.
+
+Kopplingsschema och dellista: [`docs/koppling.html`](docs/koppling.html)
