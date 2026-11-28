@@ -59,7 +59,7 @@ h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0 0 12px; tex
 section { min-width: 0; }
 .sheet { background: var(--panel); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 var(--ink); padding: 18px; }
 .scroll { overflow-x: auto; }
-svg { display: block; width: 100%; min-width: 600px; height: auto; }
+svg { display: block; width: 100%; min-width: 640px; height: auto; }
 .svg-ink { fill: var(--ink); }
 .svg-muted { fill: var(--muted); }
 .caption { margin: 12px 0 0; color: var(--muted); font-size: .9rem; }
@@ -100,81 +100,99 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
   </header>
 
   <section class="sheet">
-    <h2>Schema</h2>
+    <h2>Kopplingsschema</h2>
     <div class="scroll">
-      <svg viewBox="0 0 760 470" role="img" aria-label="Kopplingsschema: pinne D2 till stora knappen, D3 till knapp 1 röd, D4 till knapp 2 blå, D5 till knapp 3 grön, D6 till knapp 4 gul. Andra benet på alla knappar går till en gemensam GND-skena som kopplas till GND på Arduinon.">
-        <!-- Arduino-kort -->
-        <rect x="30" y="40" width="210" height="400" rx="14" fill="var(--board)" stroke="var(--ink)" stroke-width="3"/>
-        <rect x="14" y="80" width="40" height="46" rx="4" fill="#9aa3b0" stroke="var(--ink)" stroke-width="2"/>
-        <text x="60" y="108" font-family="var(--font-mono)" font-size="11" fill="var(--board-ink)">USB</text>
-        <text x="62" y="210" font-family="var(--font-display)" font-size="20" fill="var(--board-ink)">ARDUINO</text>
-        <text x="62" y="236" font-family="var(--font-display)" font-size="20" fill="var(--board-ink)">UNO</text>
-        <text x="62" y="262" font-family="var(--font-body)" font-size="12" fill="var(--board-ink)">(eller Nano / Leonardo)</text>
-        <!-- pinnlist -->
-        <rect x="214" y="60" width="18" height="370" rx="3" fill="#15181d"/>
-        <g font-family="var(--font-mono)" font-size="14" font-weight="700" fill="var(--board-ink)" text-anchor="end">
-          <text x="206" y="85">D2</text>
-          <text x="206" y="155">D3</text>
-          <text x="206" y="225">D4</text>
-          <text x="206" y="295">D5</text>
-          <text x="206" y="365">D6</text>
-          <text x="206" y="420">GND</text>
+      <svg viewBox="0 0 820 570" role="img" aria-label="Elektriskt kopplingsschema. Arduino Uno U1. Pinnarna D3, D4, D5 och D6 går via tryckknapparna S1 till S4 till jord. Valfri knapp S5 sitter på D2. Varje pinne har ett inbyggt pull-up-motstånd till plus 5 volt. Arduinons GND-pinne är kopplad till jord.">
+        <style>.w{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.d{stroke-dasharray:5 4}.t{fill:var(--ink);font-family:var(--font-mono);font-size:13px;font-weight:700}.s{fill:var(--muted);font-family:var(--font-body);font-size:12px}.h{fill:var(--ink);font-family:var(--font-display);font-size:20px}.dot{fill:var(--ink)}.bg{fill:var(--panel)}</style>
+        <rect x="8" y="8" width="804" height="554" class="w" stroke-width="1.5"/>
+        <text x="60" y="50" class="t">U1</text>
+        <rect x="60" y="60" width="240" height="410" class="w bg" stroke-width="2.6"/>
+        <text x="76" y="210" class="h">ARDUINO</text><text x="76" y="236" class="h">UNO</text>
+        <text x="76" y="258" class="s">(eller Nano)</text>
+        <text x="200" y="88" class="t" text-anchor="middle">+5V</text>
+        <path d="M200 94 V350" class="w d" stroke-width="1.6"/>
+        <path d="M200 110 H215 M245 110 H300" class="w d" stroke-width="1.6"/>
+        <rect x="215" y="104" width="30" height="12" class="w bg" stroke-width="1.6"/>
+        <circle cx="200" cy="110" r="3" class="dot"/>
+        <text x="294" y="101" class="t" text-anchor="end">D2</text>
+        <path d="M200 170 H215 M245 170 H300" class="w d" stroke-width="1.6"/>
+        <rect x="215" y="164" width="30" height="12" class="w bg" stroke-width="1.6"/>
+        <circle cx="200" cy="170" r="3" class="dot"/>
+        <text x="294" y="161" class="t" text-anchor="end">D3</text>
+        <path d="M200 230 H215 M245 230 H300" class="w d" stroke-width="1.6"/>
+        <rect x="215" y="224" width="30" height="12" class="w bg" stroke-width="1.6"/>
+        <circle cx="200" cy="230" r="3" class="dot"/>
+        <text x="294" y="221" class="t" text-anchor="end">D4</text>
+        <path d="M200 290 H215 M245 290 H300" class="w d" stroke-width="1.6"/>
+        <rect x="215" y="284" width="30" height="12" class="w bg" stroke-width="1.6"/>
+        <circle cx="200" cy="290" r="3" class="dot"/>
+        <text x="294" y="281" class="t" text-anchor="end">D5</text>
+        <path d="M200 350 H215 M245 350 H300" class="w d" stroke-width="1.6"/>
+        <rect x="215" y="344" width="30" height="12" class="w bg" stroke-width="1.6"/>
+        <circle cx="200" cy="350" r="3" class="dot"/>
+        <text x="294" y="341" class="t" text-anchor="end">D6</text>
+        <text x="230" y="98" class="s" text-anchor="middle">R<tspan font-size="9">PU</tspan></text>
+        <text x="76" y="410" class="s">Streckat = inbyggt i kortet</text>
+        <text x="76" y="426" class="s">(INPUT_PULLUP, ca 20–50 kΩ)</text>
+        <text x="294" y="441" class="t" text-anchor="end">GND</text>
+        <path d="M300 450 H380 V462" class="w"/><path d="M380 462 v12 M367 474 h26 M372 479 h16 M377 484 h6" class="w"/>
+        <text x="318" y="104" class="s">2</text>
+        <path d="M300 110 H470" class="w d"/>
+        <circle cx="474" cy="110" r="4" class="w bg"/><circle cx="526" cy="110" r="4" class="w bg"/>
+        <path d="M466 98 H534 M500 98 V82 M490 82 H510" class="w d"/>
+        <path d="M530 110 H600 V120" class="w d"/><path d="M600 120 v12 M587 132 h26 M592 137 h16 M597 142 h6" class="w d"/>
+        <text x="500" y="132" class="t" text-anchor="middle">S5</text>
+        <circle cx="640" cy="106" r="7" fill="var(--b0)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="654" y="110" class="s" style="fill:var(--ink);font-weight:700">Mos-knapp (valfri)</text>
+        <text x="400" y="102" class="s" text-anchor="middle">D2</text>
+        <text x="318" y="164" class="s">3</text>
+        <path d="M300 170 H470" class="w"/>
+        <circle cx="474" cy="170" r="4" class="w bg"/><circle cx="526" cy="170" r="4" class="w bg"/>
+        <path d="M466 158 H534 M500 158 V142 M490 142 H510" class="w"/>
+        <path d="M530 170 H600 V180" class="w"/><path d="M600 180 v12 M587 192 h26 M592 197 h16 M597 202 h6" class="w"/>
+        <text x="500" y="192" class="t" text-anchor="middle">S1</text>
+        <circle cx="640" cy="166" r="7" fill="var(--b1)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="654" y="170" class="s" style="fill:var(--ink);font-weight:700">Knapp 1 · röd</text>
+        <text x="400" y="162" class="s" text-anchor="middle">D3</text>
+        <text x="318" y="224" class="s">4</text>
+        <path d="M300 230 H470" class="w"/>
+        <circle cx="474" cy="230" r="4" class="w bg"/><circle cx="526" cy="230" r="4" class="w bg"/>
+        <path d="M466 218 H534 M500 218 V202 M490 202 H510" class="w"/>
+        <path d="M530 230 H600 V240" class="w"/><path d="M600 240 v12 M587 252 h26 M592 257 h16 M597 262 h6" class="w"/>
+        <text x="500" y="252" class="t" text-anchor="middle">S2</text>
+        <circle cx="640" cy="226" r="7" fill="var(--b2)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="654" y="230" class="s" style="fill:var(--ink);font-weight:700">Knapp 2 · blå</text>
+        <text x="400" y="222" class="s" text-anchor="middle">D4</text>
+        <text x="318" y="284" class="s">5</text>
+        <path d="M300 290 H470" class="w"/>
+        <circle cx="474" cy="290" r="4" class="w bg"/><circle cx="526" cy="290" r="4" class="w bg"/>
+        <path d="M466 278 H534 M500 278 V262 M490 262 H510" class="w"/>
+        <path d="M530 290 H600 V300" class="w"/><path d="M600 300 v12 M587 312 h26 M592 317 h16 M597 322 h6" class="w"/>
+        <text x="500" y="312" class="t" text-anchor="middle">S3</text>
+        <circle cx="640" cy="286" r="7" fill="var(--b3)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="654" y="290" class="s" style="fill:var(--ink);font-weight:700">Knapp 3 · grön</text>
+        <text x="400" y="282" class="s" text-anchor="middle">D5</text>
+        <text x="318" y="344" class="s">6</text>
+        <path d="M300 350 H470" class="w"/>
+        <circle cx="474" cy="350" r="4" class="w bg"/><circle cx="526" cy="350" r="4" class="w bg"/>
+        <path d="M466 338 H534 M500 338 V322 M490 322 H510" class="w"/>
+        <path d="M530 350 H600 V360" class="w"/><path d="M600 360 v12 M587 372 h26 M592 377 h16 M597 382 h6" class="w"/>
+        <text x="500" y="372" class="t" text-anchor="middle">S4</text>
+        <circle cx="640" cy="346" r="7" fill="var(--b4)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="654" y="350" class="s" style="fill:var(--ink);font-weight:700">Knapp 4 · gul</text>
+        <text x="400" y="342" class="s" text-anchor="middle">D6</text>
+        <g>
+        <rect x="520" y="470" width="292" height="92" class="w bg" stroke-width="1.5"/>
+        <path d="M520 500 H812 M520 530 H812 M680 500 V562" class="w" stroke-width="1"/>
+        <text x="530" y="491" class="t">PANIKKNAPPEN · KNAPPAR</text>
+        <text x="530" y="520" class="s">Ritning: kopplingsschema</text>
+        <text x="690" y="520" class="s">Rev A</text>
+        <text x="530" y="551" class="s">2026-11-28</text>
+        <text x="690" y="551" class="s">Blad 1 / 1</text>
         </g>
-        <g fill="#d9b34a" stroke="#15181d" stroke-width="1.5">
-          <rect x="217" y="74" width="12" height="12"/><rect x="217" y="144" width="12" height="12"/>
-          <rect x="217" y="214" width="12" height="12"/><rect x="217" y="284" width="12" height="12"/>
-          <rect x="217" y="354" width="12" height="12"/><rect x="217" y="409" width="12" height="12"/>
-        </g>
-
-        <!-- ledningar pinne -> knapp -->
-        <g fill="none" stroke-width="5" stroke-linecap="round">
-          <path d="M229 80 H486" stroke="var(--b0)" stroke-dasharray="12 8"/>
-          <path d="M229 150 H486" stroke="var(--b1)"/>
-          <path d="M229 220 H486" stroke="var(--b2)"/>
-          <path d="M229 290 H486" stroke="var(--b3)"/>
-          <path d="M229 360 H486" stroke="var(--b4)"/>
-        </g>
-        <g font-family="var(--font-body)" font-size="13" font-weight="800" class="svg-ink">
-          <text x="270" y="70">MOS-KNAPP (valfri)</text>
-          <text x="270" y="140">KNAPP 1 · röd</text>
-          <text x="270" y="210">KNAPP 2 · blå</text>
-          <text x="270" y="280">KNAPP 3 · grön</text>
-          <text x="270" y="350">KNAPP 4 · gul</text>
-        </g>
-
-        <!-- knappar -->
-        <g stroke="var(--ink)" stroke-width="3">
-          <g><line x1="486" y1="80" x2="506" y2="80"/><line x1="554" y1="80" x2="574" y2="80"/><circle cx="530" cy="80" r="24" fill="var(--b0)" stroke-dasharray="6 4"/></g>
-          <g><line x1="486" y1="150" x2="510" y2="150"/><line x1="550" y1="150" x2="574" y2="150"/><circle cx="530" cy="150" r="18" fill="var(--b1)"/></g>
-          <g><line x1="486" y1="220" x2="510" y2="220"/><line x1="550" y1="220" x2="574" y2="220"/><circle cx="530" cy="220" r="18" fill="var(--b2)"/></g>
-          <g><line x1="486" y1="290" x2="510" y2="290"/><line x1="550" y1="290" x2="574" y2="290"/><circle cx="530" cy="290" r="18" fill="var(--b3)"/></g>
-          <g><line x1="486" y1="360" x2="510" y2="360"/><line x1="550" y1="360" x2="574" y2="360"/><circle cx="530" cy="360" r="18" fill="var(--b4)"/></g>
-        </g>
-        <g fill="var(--panel)" stroke="var(--ink)" stroke-width="2">
-          <circle cx="486" cy="80" r="5"/><circle cx="574" cy="80" r="5"/>
-          <circle cx="486" cy="150" r="5"/><circle cx="574" cy="150" r="5"/>
-          <circle cx="486" cy="220" r="5"/><circle cx="574" cy="220" r="5"/>
-          <circle cx="486" cy="290" r="5"/><circle cx="574" cy="290" r="5"/>
-          <circle cx="486" cy="360" r="5"/><circle cx="574" cy="360" r="5"/>
-        </g>
-
-        <!-- GND-skena -->
-        <g fill="none" stroke="var(--gnd)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M574 80 H650 M574 150 H650 M574 220 H650 M574 290 H650 M574 360 H650"/>
-          <path d="M650 80 V415 H229"/>
-        </g>
-        <g fill="var(--gnd)">
-          <circle cx="650" cy="150" r="6"/><circle cx="650" cy="220" r="6"/><circle cx="650" cy="290" r="6"/><circle cx="650" cy="360" r="6"/>
-        </g>
-        <g font-family="var(--font-body)" font-size="13" font-weight="800" class="svg-ink">
-          <text x="664" y="230">GND-</text>
-          <text x="664" y="247">skena</text>
-          <text x="330" y="406">alla knappars andra ben → GND</text>
-        </g>
-        <text x="30" y="462" font-family="var(--font-body)" font-size="12" class="svg-muted">Streckad = valfri. Har du bara 4 knappar: hoppa över D2 och sätt PRESS_PIN = -1 i sketchen.</text>
-      </svg>
+        </svg>
     </div>
-    <p class="caption">Knappen sluter kretsen mot GND när den trycks ned. Pinnen läser då LOW, och sketchen skickar knappens nummer till spelet.</p>
+    <p class="caption">S1–S4 är slutande tryckknappar. När en knapp trycks ned kopplas pinnen till jord och läser LOW. När den släpps drar det inbyggda pull-up-motståndet pinnen till +5V (HIGH). Streckat S5 är valfritt; utan den, sätt <code>PRESS_PIN = -1</code> i sketchen.</p>
   </section>
 
   <section>
