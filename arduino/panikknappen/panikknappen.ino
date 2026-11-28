@@ -12,6 +12,10 @@
                sätt PRESS_PIN till -1. Då räknas alla 4 knappar som TRYCK när du mosar,
                och väljer alternativ 1–4 när en fråga eller ett minigame visas.
 
+  ANSWER_INVERTED / PRESS_INVERTED:
+    Sätt true för en knapp som gör tvärtom (brytande/NC-knapp): den visar 0 i
+    knapptestet när den är släppt och 1 när du trycker.
+
   BUTTONS_TO_GND:
     true  = knappen sitter mellan pinnen och GND (rekommenderas, inga motstånd behövs)
     false = knappen sitter mellan pinnen och 5V med ett pull-down-motstånd (t.ex. 10 kΩ) till GND
@@ -31,6 +35,10 @@
 
 const int  ANSWER_PINS[4]  = {A1, A2, A3, A4};
 const int  PRESS_PIN       = A0;     // -1 om du bara har 4 knappar
+
+// Omvända (brytande) knappar. Här är knapp 4 på A4 omvänd.
+const bool ANSWER_INVERTED[4] = {false, false, false, true};
+const bool PRESS_INVERTED     = false;
 const bool BUTTONS_TO_GND  = true;
 
 // #define USE_KEYBOARD
@@ -45,6 +53,7 @@ const unsigned long DEBOUNCE_MS = 12;
 
 const uint8_t MAX_BUTTONS = 5;
 int  pins[MAX_BUTTONS];
+bool inverted[MAX_BUTTONS];
 char serialChars[MAX_BUTTONS];
 char keys[MAX_BUTTONS];
 uint8_t numButtons = 0;
@@ -53,26 +62,30 @@ bool stableState[MAX_BUTTONS];
 bool lastReading[MAX_BUTTONS];
 unsigned long changedAt[MAX_BUTTONS];
 
-void addButton(int pin, char serialChar, char key) {
+void addButton(int pin, char serialChar, char key, bool inv) {
   pins[numButtons] = pin;
+  inverted[numButtons] = inv;
   serialChars[numButtons] = serialChar;
   keys[numButtons] = key;
   numButtons++;
 }
 
-bool isPressed(int pin) {
-  bool level = digitalRead(pin);
-  return BUTTONS_TO_GND ? (level == LOW) : (level == HIGH);
+bool isPressed(uint8_t i) {
+  bool level = digitalRead(pins[i]);
+  bool pressed = BUTTONS_TO_GND ? (level == LOW) : (level == HIGH);
+  return inverted[i] ? !pressed : pressed;
 }
 
 void setup() {
-  if (PRESS_PIN >= 0) addButton(PRESS_PIN, 'P', ' ');
-  for (uint8_t i = 0; i < 4; i++) addButton(ANSWER_PINS[i], '1' + i, '1' + i);
+  if (PRESS_PIN >= 0) addButton(PRESS_PIN, 'P', ' ', PRESS_INVERTED);
+  for (uint8_t i = 0; i < 4; i++) addButton(ANSWER_PINS[i], '1' + i, '1' + i, ANSWER_INVERTED[i]);
 
   for (uint8_t i = 0; i < numButtons; i++) {
     pinMode(pins[i], BUTTONS_TO_GND ? INPUT_PULLUP : INPUT);
-    stableState[i] = false;
-    lastReading[i] = false;
+    // starta i det läge knappen faktiskt har, så att inget falskt tryck skickas vid start
+    delay(5);
+    stableState[i] = isPressed(i);
+    lastReading[i] = stableState[i];
     changedAt[i] = 0;
   }
 #ifdef USE_KEYBOARD
@@ -93,7 +106,7 @@ void sendButton(uint8_t i) {
 void loop() {
   unsigned long now = millis();
   for (uint8_t i = 0; i < numButtons; i++) {
-    bool pressed = isPressed(pins[i]);
+    bool pressed = isPressed(i);
     if (pressed != lastReading[i]) {
       lastReading[i] = pressed;
       changedAt[i] = now;
