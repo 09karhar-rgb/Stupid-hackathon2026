@@ -1,6 +1,11 @@
 # Stupid-hackathon2026
 som det låter
 
+## PANIKKNAPPEN 95 (C#, retro)
+
+En ännu dummare retroversion i C# för Windows: 100 tryck på 30 sekunder, minigames, falska popuper och lagg.
+Se [`csharp/Panikknappen95/README.md`](csharp/Panikknappen95/README.md).
+
 ## PANIKKNAPPEN
 
 Fyll tanken till 100 % innan tiden (30/45/60 s) tar slut. Det finns ingen knapp på skärmen, bara en stor stapel:
