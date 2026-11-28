@@ -76,3 +76,22 @@ en lättad "tack"-melodi.
 4. Släck lampan.
 5. Reagerar den för lätt eller för sent? Ändra `DARK_FACTOR` (lägre = det måste bli mörkare).
    I Serial Monitor (115200 baud) ser du ljusvärdet hela tiden.
+
+### Välj ljud
+
+Högst upp i sketchen väljer du vad summern spelar vid panik med `SOUND_MODE`:
+
+- `SOUND_BEEPS`: nervösa pip som blir högre och tätare (standard).
+- `SOUND_MELODY`: din egen melodi i listan `MELODY`. Den loopar och går fortare ju längre det är mörkt.
+  Det finns färdiga exempel att klistra in: sirén, SOS och ett spökligt ljud. Kräver en passiv summer.
+- `SOUND_NONE`: summern är tyst och bara datorn låter.
+
+**Riktigt ljud (mp3, ljudklipp eller din egen röst):**
+
+1. Ladda upp sketchen och stäng Serial Monitor.
+2. Öppna `morkerradd.html` i **Chrome eller Edge**.
+3. Klicka **📁 Välj ljudfil** eller **🎤 Spela in eget**. Testa med **▶ Testa**.
+4. Klicka **🔌 Anslut Arduino** och välj porten.
+5. Släck lampan. Datorn spelar ditt ljud i loop tills någon tänder. Volymen höjs gradvis om du vill.
+
+Ljudet sparas i webbläsaren till nästa gång.
