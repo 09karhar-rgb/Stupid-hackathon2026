@@ -544,21 +544,41 @@ function serialChar(ch) {
   else if (ch >= "1" && ch <= "4") input("opt", +ch);
 }
 let serialPort = null;
-async function connectSerial(knownPort) {
+let serialBusy = false;
+// Kända USB-chip på Arduino och kloner: Arduino, CH340, FTDI, CP210x
+const ARDUINO_VENDORS = [0x2341, 0x2A03, 0x1A86, 0x0403, 0x10C4];
+function portName(port) {
+  const info = port.getInfo ? port.getInfo() : {};
+  if (!info.usbVendorId) return "en port som inte är USB (t.ex. Bluetooth)";
+  return ARDUINO_VENDORS.includes(info.usbVendorId) ? "Arduinon (USB)" : "en USB-port";
+}
+function explainSerialError(err, port) {
+  const name = err && err.name, msg = (err && err.message) || String(err);
+  if (name === "NotFoundError") return "Ingen port valdes. Klicka Anslut Arduino och välj Arduinons port i listan.";
+  if (name === "SecurityError") return "Webbläsaren tillåter inte anslutningen här. Öppna index.html direkt i Chrome eller Edge.";
+  if (name === "InvalidStateError") return "Porten är redan öppen i den här webbläsaren. Stäng andra flikar med spelet, ladda om sidan och försök igen.";
+  const picked = port ? ` Du valde ${portName(port)}.` : "";
+  return `Kunde inte öppna porten (${msg}).${picked} Vanliga orsaker: fel port vald (välj den som heter Arduino, USB-SERIAL, CH340 eller COM med siffra, inte Bluetooth), spelet är öppet i en annan flik, Arduino IDE har Serial Monitor eller Serial Plotter öppen, eller uppladdning pågår. Prova att dra ur USB-kabeln, sätta i den igen och klicka Anslut.`;
+}
+async function connectSerial(knownPort, auto = false) {
   const status = $("serialStatus");
   if (!("serial" in navigator)) {
     status.innerHTML = "Den här webbläsaren kan inte prata med Arduino. Öppna filen <b>index.html</b> direkt i <b>Chrome eller Edge</b> på en dator (inte via en länk i en app), eller kör en Leonardo/Micro i tangentbordsläge.";
     return;
   }
-  if (serialPort) return;
+  if (serialPort || serialBusy) return;
+  serialBusy = true;
+  let port = null, reader = null, pipe = null;
   try {
-    serialPort = knownPort || await navigator.serial.requestPort();
-    await serialPort.open({ baudRate: 115200 });
+    port = knownPort || await navigator.serial.requestPort();
+    status.textContent = "Ansluter…";
+    await port.open({ baudRate: 115200 });
+    serialPort = port;
     $("serialBtn").textContent = "✓ Arduino ansluten"; $("serialBtn").classList.add("on");
     status.textContent = "Arduinon är ansluten. Tryck på knapparna: rätt ruta ovan ska lysa.";
     const decoder = new TextDecoderStream();
-    serialPort.readable.pipeTo(decoder.writable).catch(() => {});
-    const reader = decoder.readable.getReader();
+    pipe = port.readable.pipeTo(decoder.writable).catch(() => {});
+    reader = decoder.readable.getReader();
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -566,21 +586,31 @@ async function connectSerial(knownPort) {
     }
     status.textContent = "Arduinon kopplades från. Sätt i USB-kabeln och klicka Anslut igen.";
   } catch (err) {
-    const msg = err && err.message ? err.message : String(err);
-    status.textContent = /open|busy|access/i.test(msg)
-      ? "Porten är upptagen. Stäng Serial Monitor i Arduino IDE och försök igen."
-      : "Kunde inte ansluta: " + msg;
+    if (auto && !serialPort) {
+      status.textContent = "Kunde inte ansluta automatiskt. Klicka Anslut Arduino och välj porten igen.";
+    } else if (serialPort) {
+      status.textContent = "Anslutningen bröts. Sätt i USB-kabeln och klicka Anslut igen.";
+    } else {
+      status.textContent = explainSerialError(err, port);
+    }
   } finally {
-    try { await serialPort?.close(); } catch {}
+    // släpp läsaren innan porten stängs, annars blir porten kvar öppen
+    try { if (reader) await reader.cancel(); } catch {}
+    try { if (pipe) await pipe; } catch {}
+    try { if (port && port.readable !== null) await port.close(); } catch {}
     serialPort = null;
+    serialBusy = false;
     $("serialBtn").textContent = "🔌 Anslut Arduino"; $("serialBtn").classList.remove("on");
   }
 }
 $("serialBtn").addEventListener("click", () => connectSerial());
-// Har Arduinon anslutits förut i den här webbläsaren? Då ansluter vi automatiskt.
+// Har Arduinon anslutits förut i den här webbläsaren? Då ansluter vi automatiskt (bara till USB-portar).
 if ("serial" in navigator) {
-  navigator.serial.getPorts().then(ports => { if (ports[0]) connectSerial(ports[0]); }).catch(() => {});
-  navigator.serial.addEventListener("connect", (e) => { if (!serialPort) connectSerial(e.target); });
+  navigator.serial.getPorts().then(ports => {
+    const usb = ports.find(pt => pt.getInfo && pt.getInfo().usbVendorId);
+    if (usb) connectSerial(usb, true);
+  }).catch(() => {});
+  navigator.serial.addEventListener("connect", (e) => { if (!serialPort) connectSerial(e.target, true); });
 }
 
 /* ================= start / nedräkning ================= */
