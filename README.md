@@ -3,13 +3,13 @@ som det låter
 
 ## PANIKKNAPPEN
 
-Tryck på den stora knappen ett visst antal gånger (50/100/150) innan tiden (20/30/45 s) tar slut.
+Tryck på knapparna ett visst antal gånger (50/100/150) innan tiden (20/30/45 s) tar slut.
 Det låter enkelt, men:
 
 - **Snabbfrågor** dyker upp efter ett slumpat antal tryck. Du svarar med svarsknapparna 1–4 innan stapeln är tom.
   Ju längre du kommit, desto kortare svarstid och desto tätare frågor. Ibland byter svaren plats mitt i frågan.
 - **Minigames** väntar vid 20 %, 40 %, 60 % och 80 % (🎮 i progressbaren): Lampjakten, Kom ihåg ordningen,
-  Vilken är udda?, Stavning, Räkna blinkarna, Mosa stora knappen och Rör ingen knapp.
+  Vilken är udda?, Stavning, Räkna blinkarna, Mosa och Rör ingen knapp.
 - **Straff** vid fel svar eller för långsamt svar: du förlorar **sekunder** (3 s, eller 5 s i minigames) eller
   **tryck** (5, eller 10 i minigames).
 - **Progressbaren** visar hur långt du kommit. Under en fråga eller ett minigame visar den i stället hur lång tid
@@ -30,8 +30,8 @@ Spelet styrs med **4 fysiska knappar** kopplade till en Arduino. En extra stor T
 
 1. Öppna `arduino/panikknappen/panikknappen.ino` i Arduino IDE.
 2. Ställ in dina pinnar högst upp i filen:
-   - `ANSWER_PINS` är pinnarna för knapp 1–4 (standard är 3, 4, 5, 6).
-   - `PRESS_PIN` är pinnen för en separat stor knapp (standard är 2). Sätt den till `-1` om du bara har 4 knappar.
+   - `ANSWER_PINS` är pinnarna för knapp 1–4 (standard är A1, A2, A3, A4).
+   - `PRESS_PIN` är pinnen för en separat stor knapp (standard är A0). Sätt den till `-1` om du bara har 4 knappar.
    - `BUTTONS_TO_GND = true` om knapparna sitter mellan pinne och GND (inga motstånd behövs). Sätt `false` om de sitter mot 5V med pull-down-motstånd.
 3. Ladda upp sketchen. Kontrollera gärna i Serial Monitor (115200 baud) att varje knapp skriver `1`, `2`, `3`, `4` (eller `P`).
 4. **Stäng Serial Monitor**, annars är porten upptagen.
@@ -43,6 +43,8 @@ Har du en Leonardo, Micro eller Pro Micro kan du i stället avkommentera `#defin
 kortet som ett tangentbord och du behöver inte klicka Anslut.
 
 Utan Arduino kan du testa med tangenterna `1`–`4` (eller piltangenterna) och mellanslag.
+
+Kopplingsschema och dellista: [`docs/koppling.html`](docs/koppling.html)
 
 ## DEN MÖRKERRÄDDA LARMKLOCKAN
 
