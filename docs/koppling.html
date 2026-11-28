@@ -216,10 +216,10 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
         <tbody>
           <tr><td class="n">1 st</td><td>Arduino Uno R3</td><td>Nano eller Leonardo fungerar också. Med Leonardo/Micro kan kortet låtsas vara ett tangentbord.</td></tr>
           <tr><td class="n">1 st</td><td>USB-kabel som passar kortet</td><td>Uno: USB-A till USB-B. Nano: mini-USB eller USB-C. Måste vara en datakabel, inte bara laddkabel.</td></tr>
-          <tr><td class="n">5 st</td><td>Tryckknappar 12 mm</td><td>Fyra blir svarsknappar 1–4 och den femte blir mos-knapp på D2. Märk dem i rött, blått, grönt och gult med hattar, tejp eller tusch.</td></tr>
+          <tr><td class="n">5 st</td><td>Tryckknappar 12 mm med skruvanslutning</td><td>Fyra blir svarsknappar 1–4 och den femte blir mos-knapp på D2. Märk dem i rött, blått, grönt och gult med hattar, tejp eller tusch.</td></tr>
           <tr><td class="n">1 st</td><td>Kopplingsdäck (breadboard), 400 punkter</td><td>Använd en av de långa skenorna som GND-skena.</td></tr>
-          <tr><td class="n">ca 12 st</td><td>Jumperkablar hane–hane</td><td>Gärna i knapparnas färger, plus svart för GND.</td></tr>
-          <tr><td class="n">1 st</td><td>Lödkolv + tenn <span class="tag opt">BARA FÖR RUNDA PANELKNAPPAR</span></td><td>Panelknappar har lödöron i stället för ben. Löd fast en halv jumperkabel på varje öra. Krokodilklämmor går för att testa.</td></tr>
+          <tr><td class="n">ca 6 st</td><td>Jumperkablar hane–hane</td><td>Klipp dem på mitten, så blir det 12 kablar med stift i ena änden. Gärna i knapparnas färger, plus svart för GND.</td></tr>
+          <tr><td class="n">1 st</td><td>Liten skruvmejsel + avbitar- eller skaltång</td><td>För skruvknappar: klipp jumperkablarna på mitten, skala ändarna och skruva fast dem. Ingen lödning behövs.</td></tr>
           <tr><td class="n">0 st</td><td>Motstånd</td><td>Behövs inte. Sketchen använder Arduinons inbyggda pull-up.</td></tr>
         </tbody>
       </table>
@@ -246,19 +246,24 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
         <p>Benen sitter ihop parvis inuti knappen. Ta två ben som står <b>diagonalt</b> mot varandra, så blir det alltid rätt. Sätt knappen så att den går över mittspåret på kopplingsdäcket.</p>
       </div>
       <div class="sheet tip">
-        <svg viewBox="0 0 240 170" role="img" aria-label="Rund panelknapp 12 millimeter med två lödöron. Ena till pinnen, andra till GND.">
-          <rect x="70" y="56" width="100" height="54" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
-          <rect x="96" y="20" width="48" height="36" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
-          <ellipse cx="120" cy="22" rx="22" ry="8" fill="var(--b2)" stroke="var(--ink)" stroke-width="3"/>
-          <g stroke="var(--ink)" stroke-width="3" fill="#d9b34a">
-            <rect x="88" y="110" width="12" height="32"/><rect x="140" y="110" width="12" height="32"/>
+        <svg viewBox="0 0 260 180" role="img" aria-label="Knapp med två skruvar på undersidan. En kabel under varje skruv: ena till pinnen, andra till GND.">
+          <rect x="50" y="50" width="160" height="70" rx="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
+          <rect x="102" y="20" width="56" height="30" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
+          <ellipse cx="130" cy="22" rx="26" ry="8" fill="var(--b2)" stroke="var(--ink)" stroke-width="3"/>
+          <g stroke="var(--ink)" stroke-width="2.5">
+            <circle cx="95" cy="92" r="13" fill="#c9ced6"/><path d="M86 92 H104"/>
+            <circle cx="165" cy="92" r="13" fill="#c9ced6"/><path d="M156 92 H174"/>
           </g>
-          <g font-family="var(--font-mono)" font-size="12" font-weight="700" text-anchor="middle" class="svg-ink">
-            <text x="80" y="162">→ pinne</text><text x="164" y="162">→ GND</text>
+          <g fill="none" stroke-width="5" stroke-linecap="round">
+            <path d="M95 105 C95 135 70 140 40 150" stroke="var(--b1)"/>
+            <path d="M165 105 C165 135 190 140 220 150" stroke="var(--ink)"/>
+          </g>
+          <g font-family="var(--font-mono)" font-size="12" font-weight="700" class="svg-ink">
+            <text x="8" y="172">→ pinne</text><text x="190" y="172">→ GND</text>
           </g>
         </svg>
-        <h3>Rund panelknapp 12 mm med 2 lödöron</h3>
-        <p>Det spelar ingen roll vilket öra som är vilket. Löd fast en halv jumperkabel på varje öra, så kan stiftänden gå i kopplingsdäcket. Har den 3 öron (COM, NO, NC): använd COM och NO.</p>
+        <h3>Knapp med 2 skruvar</h3>
+        <p>Det spelar ingen roll vilken skruv som är vilken: ena till pinnen, andra till GND. Skala 7–8 mm av kabeln, vrid ihop trådarna, lägg dem runt skruven <b>medsols</b> och dra åt.</p>
       </div>
     </div>
   </section>
@@ -267,7 +272,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
     <h2>Bygg det steg för steg</h2>
     <ol class="steps">
       <li>Dra en svart kabel från <b>GND</b> på Arduinon till den långa minus-skenan på kopplingsdäcket.</li>
-      <li>Sätt i de fem knapparna över mittspåret. (Runda panelknappar: löd först fast kablar på öronen.)</li>
+      <li>Sätt i de fem knapparna över mittspåret. (Knappar med skruvar: klipp en jumperkabel på mitten, skala ändan och skruva fast den. Stiftänden går i kopplingsdäcket.)</li>
       <li>Koppla ena benet på varje knapp till GND-skenan.</li>
       <li>Koppla det andra benet: knapp 1 till <b>D3</b>, knapp 2 till <b>D4</b>, knapp 3 till <b>D5</b>, knapp 4 till <b>D6</b> och mos-knappen till <b>D2</b>.</li>
       <li>Ladda upp <code>arduino/panikknappen/panikknappen.ino</code> som den är. Öppna Serial Monitor på 115200 baud och tryck på varje knapp. Du ska se <code>1</code>, <code>2</code>, <code>3</code>, <code>4</code> och <code>P</code>.</li>
