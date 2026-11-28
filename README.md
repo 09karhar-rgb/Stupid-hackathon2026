@@ -30,8 +30,8 @@ Spelet styrs med **4 fysiska knappar** kopplade till en Arduino. En extra stor T
 
 1. Öppna `arduino/panikknappen/panikknappen.ino` i Arduino IDE.
 2. Ställ in dina pinnar högst upp i filen:
-   - `ANSWER_PINS` är pinnarna för knapp 1–4 (standard är 3, 4, 5, 6).
-   - `PRESS_PIN` är pinnen för en separat stor knapp (standard är 2). Sätt den till `-1` om du bara har 4 knappar.
+   - `ANSWER_PINS` är pinnarna för knapp 1–4 (standard är A1, A2, A3, A4).
+   - `PRESS_PIN` är pinnen för en separat stor knapp (standard är A0). Sätt den till `-1` om du bara har 4 knappar.
    - `BUTTONS_TO_GND = true` om knapparna sitter mellan pinne och GND (inga motstånd behövs). Sätt `false` om de sitter mot 5V med pull-down-motstånd.
 3. Ladda upp sketchen. Kontrollera gärna i Serial Monitor (115200 baud) att varje knapp skriver `1`, `2`, `3`, `4` (eller `P`).
 4. **Stäng Serial Monitor**, annars är porten upptagen.

@@ -3,6 +3,10 @@
 
   ===== STÄLL IN DETTA EFTER DIN KOPPLING =====
 
+  Standardkoppling (analoga pinnar används som vanliga knappingångar):
+    A0 -> mos-knappen, A1 -> knapp 1, A2 -> knapp 2, A3 -> knapp 3, A4 -> knapp 4
+    Andra anslutningen på varje knapp -> GND
+
   ANSWER_PINS: pinnarna för dina 4 svarsknappar (alternativ 1, 2, 3, 4).
   PRESS_PIN:   pinnen för en separat stor TRYCK-knapp. Har du bara 4 knappar,
                sätt PRESS_PIN till -1. Då räknas alla 4 knappar som TRYCK när du mosar,
@@ -25,8 +29,8 @@
   avkommentera #define USE_KEYBOARD så behövs ingen anslutning i webbläsaren.
 */
 
-const int  ANSWER_PINS[4]  = {3, 4, 5, 6};
-const int  PRESS_PIN       = 2;      // -1 om du bara har 4 knappar
+const int  ANSWER_PINS[4]  = {A1, A2, A3, A4};
+const int  PRESS_PIN       = A0;     // -1 om du bara har 4 knappar
 const bool BUTTONS_TO_GND  = true;
 
 // #define USE_KEYBOARD
