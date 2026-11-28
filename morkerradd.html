@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mörkerrädd larmklocka</title>
+<style>
+  :root { --bg: #fdf6e3; --ink: #222; --panel: #fff; --good: #2e9e5b; --bad: #d33; --muted: #777; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink);
+         transition: background .4s, color .4s; }
+  body.dark { --bg: #111; --ink: #eee; --panel: #222; --muted: #aaa; }
+  body.panic { animation: shake .15s infinite; }
+  @keyframes shake { 0%,100% { transform: translate(0,0) } 25% { transform: translate(-3px,2px) } 75% { transform: translate(3px,-2px) } }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  p.sub { margin: 0 0 20px; color: var(--muted); }
+  .face { font-size: 6rem; text-align: center; line-height: 1.1; margin: 8px 0; }
+  .say { text-align: center; font-weight: 800; font-size: 1.3rem; min-height: 1.6em; margin-bottom: 20px; }
+  section { background: var(--panel); border: 2px solid var(--ink); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  section h2 { margin: 0 0 10px; font-size: 1rem; }
+  button { border: 2px solid var(--ink); background: var(--panel); color: var(--ink); border-radius: 8px;
+           padding: 8px 12px; font-weight: 800; cursor: pointer; font-size: .95rem; margin: 2px 4px 2px 0; }
+  button.on { background: var(--good); color: #fff; }
+  button.rec { background: var(--bad); color: #fff; }
+  input[type=range] { width: 100%; }
+  small { color: var(--muted); display: block; margin-top: 8px; }
+  #soundName { font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mörkerrädd larmklocka 🔦</h1>
+  <p class="sub">Datorn spelar ditt ljud när Arduinon får panik i mörkret.</p>
+
+  <div class="face" id="face">😊</div>
+  <div class="say" id="say">Allt är lugnt.</div>
+
+  <section>
+    <h2>1. Välj ljud</h2>
+    <p>Nuvarande ljud: <span id="soundName">inget valt</span></p>
+    <input type="file" id="file" accept="audio/*" hidden>
+    <button type="button" id="pickBtn">📁 Välj ljudfil</button>
+    <button type="button" id="recBtn">🎤 Spela in eget</button>
+    <button type="button" id="testBtn">▶ Testa</button>
+    <small>Vilken ljudfil som helst går bra: mp3, wav, m4a, ogg. Eller spela in ditt eget skrik. Ljudet sparas i webbläsaren till nästa gång.</small>
+  </section>
+
+  <section>
+    <h2>2. Volym</h2>
+    <input type="range" id="vol" min="0" max="1" step="0.05" value="1">
+    <label><input type="checkbox" id="ramp" checked> Höj volymen gradvis (börjar tyst, blir högre ju längre det är mörkt)</label>
+  </section>
+
+  <section>
+    <h2>3. Anslut</h2>
+    <button type="button" id="serialBtn">🔌 Anslut Arduino</button>
+    <small id="serialStatus">Stäng Serial Monitor i Arduino IDE först. Fungerar i Chrome och Edge.</small>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const audio = new Audio();
+audio.loop = true;
+let soundUrl = null;
+let state = "LUGN";
+let panicStart = 0;
+
+/* ---------- Spara ljudet mellan besök (IndexedDB) ---------- */
+function db() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("morkerradd", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("ljud");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveSound(blob, name) {
+  try {
+    const d = await db();
+    d.transaction("ljud", "readwrite").objectStore("ljud").put({ blob, name }, "valt");
+  } catch {}
+}
+async function loadSound() {
+  try {
+    const d = await db();
+    const req = d.transaction("ljud").objectStore("ljud").get("valt");
+    req.onsuccess = () => { if (req.result) useSound(req.result.blob, req.result.name, false); };
+  } catch {}
+}
+
+function useSound(blob, name, save = true) {
+  if (soundUrl) URL.revokeObjectURL(soundUrl);
+  soundUrl = URL.createObjectURL(blob);
+  audio.src = soundUrl;
+  $("soundName").textContent = name;
+  if (save) saveSound(blob, name);
+}
+
+/* ---------- Välj fil ---------- */
+$("pickBtn").onclick = () => $("file").click();
+$("file").onchange = () => {
+  const f = $("file").files[0];
+  if (f) useSound(f, f.name);
+};
+
+/* ---------- Spela in eget ljud ---------- */
+let recorder = null;
+$("recBtn").onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      useSound(new Blob(chunks, { type: recorder.mimeType }), "egen inspelning");
+      recorder = null;
+      $("recBtn").textContent = "🎤 Spela in eget";
+      $("recBtn").classList.remove("rec");
+    };
+    recorder.start();
+    $("recBtn").textContent = "⏹ Stoppa inspelning";
+    $("recBtn").classList.add("rec");
+  } catch {
+    alert("Kunde inte använda mikrofonen. Tillät mikrofon i webbläsaren och försök igen.");
+  }
+};
+
+/* ---------- Testa ---------- */
+$("testBtn").onclick = () => {
+  if (state === "PANIK") { setState("LUGN"); return; }
+  setState("PANIK");
+  setTimeout(() => { if (!serialPort) setState("LUGN"); }, 4000);
+};
+
+/* ---------- Lägen ---------- */
+const LOOKS = {
+  LUGN:  { face: "😊", say: "Allt är lugnt.", cls: "" },
+  GNALL: { face: "😟", say: "Hallå...? Är det någon där...?", cls: "dark" },
+  PANIK: { face: "😱", say: "AAAAAAH! TÄND LAMPAN!", cls: "dark panic" },
+};
+function setState(s) {
+  if (!LOOKS[s] || s === state) return;
+  const was = state;
+  state = s;
+  $("face").textContent = LOOKS[s].face;
+  $("say").textContent = LOOKS[s].say;
+  document.body.className = LOOKS[s].cls;
+  if (s === "PANIK") {
+    panicStart = performance.now();
+    updateVolume();
+    if (soundUrl) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {
+        $("say").textContent = "AAAAAAH! (klicka på sidan en gång så att ljud tillåts)";
+      });
+    }
+    else $("say").textContent = "AAAAAAH! (välj ett ljud ovan)";
+  } else {
+    audio.pause();
+    if (was === "PANIK" && s === "LUGN") $("say").textContent = "Puh. Tack för att du tände.";
+  }
+}
+function updateVolume() {
+  const max = Number($("vol").value);
+  if (state !== "PANIK" || !$("ramp").checked) { audio.volume = max; return; }
+  const t = Math.min(1, (performance.now() - panicStart) / 15000);  // full volym efter 15 s
+  audio.volume = max * (0.2 + 0.8 * t);
+}
+setInterval(updateVolume, 200);
+$("vol").oninput = updateVolume;
+
+/* ---------- Arduino via Web Serial ---------- */
+let serialPort = null;
+async function connectSerial(knownPort) {
+  const status = $("serialStatus");
+  if (!("serial" in navigator)) {
+    status.textContent = "Den här webbläsaren kan inte prata med Arduino. Använd Chrome eller Edge.";
+    return;
+  }
+  if (serialPort) return;
+  try {
+    serialPort = knownPort || await navigator.serial.requestPort();
+    await serialPort.open({ baudRate: 115200 });
+    $("serialBtn").textContent = "✓ Arduino ansluten";
+    $("serialBtn").classList.add("on");
+    status.textContent = "Ansluten. Släck lampan!";
+    const decoder = new TextDecoderStream();
+    serialPort.readable.pipeTo(decoder.writable).catch(() => {});
+    const reader = decoder.readable.getReader();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (line.startsWith("#")) setState(line.slice(1));
+      }
+    }
+  } catch (e) {
+    status.textContent = e && e.name === "InvalidStateError"
+      ? "Porten är upptagen. Stäng Serial Monitor i Arduino IDE och försök igen."
+      : "Anslutningen bröts. Klicka Anslut Arduino igen.";
+  } finally {
+    try { await serialPort?.close(); } catch {}
+    serialPort = null;
+    $("serialBtn").textContent = "🔌 Anslut Arduino";
+    $("serialBtn").classList.remove("on");
+    setState("LUGN");
+  }
+}
+$("serialBtn").onclick = () => connectSerial();
+if ("serial" in navigator) {
+  navigator.serial.getPorts().then(p => { if (p[0]) connectSerial(p[0]); }).catch(() => {});
+  navigator.serial.addEventListener("connect", (e) => { if (!serialPort) connectSerial(e.target); });
+}
+
+loadSound();
+</script>
+</body>
+</html>

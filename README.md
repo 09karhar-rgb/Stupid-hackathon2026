@@ -43,3 +43,55 @@ Har du en Leonardo, Micro eller Pro Micro kan du i stället avkommentera `#defin
 kortet som ett tangentbord och du behöver inte klicka Anslut.
 
 Utan Arduino kan du testa med tangenterna `1`–`4` (eller piltangenterna) och mellanslag.
+
+## DEN MÖRKERRÄDDA LARMKLOCKAN
+
+En Arduino som är livrädd för mörker. Släcker man lampan gnäller den först lite. Sedan piper den,
+och ju längre det är mörkt desto snabbare, högre och mer panikartat blir det. Tänder man igen spelar den
+en lättad "tack"-melodi.
+
+### Komponenter
+
+- Arduino Uno (eller Nano)
+- Fotoresistor (LDR)
+- 10 kΩ-motstånd
+- Summer, helst passiv (aktiv fungerar också, men piper bara med en ton)
+- Breadboard och kopplingssladdar
+
+### Koppling
+
+| Från | Till |
+|---|---|
+| 5V | ena benet på fotoresistorn |
+| andra benet på fotoresistorn | A0 **och** ena benet på 10 kΩ-motståndet |
+| andra benet på motståndet | GND |
+| pinne 8 | summer (+) |
+| summer (−) | GND |
+
+### Steg för steg
+
+1. Öppna `arduino/morkerradd/morkerradd.ino` i Arduino IDE.
+2. Har du en aktiv summer: sätt `ACTIVE_BUZZER = true` högst upp i filen.
+3. Ladda upp **med lampan tänd**. De första 2 sekunderna mäter den hur ljust rummet är (lysdioden blinkar).
+4. Släck lampan.
+5. Reagerar den för lätt eller för sent? Ändra `DARK_FACTOR` (lägre = det måste bli mörkare).
+   I Serial Monitor (115200 baud) ser du ljusvärdet hela tiden.
+
+### Välj ljud
+
+Högst upp i sketchen väljer du vad summern spelar vid panik med `SOUND_MODE`:
+
+- `SOUND_BEEPS`: nervösa pip som blir högre och tätare (standard).
+- `SOUND_MELODY`: din egen melodi i listan `MELODY`. Den loopar och går fortare ju längre det är mörkt.
+  Det finns färdiga exempel att klistra in: sirén, SOS och ett spökligt ljud. Kräver en passiv summer.
+- `SOUND_NONE`: summern är tyst och bara datorn låter.
+
+**Riktigt ljud (mp3, ljudklipp eller din egen röst):**
+
+1. Ladda upp sketchen och stäng Serial Monitor.
+2. Öppna `morkerradd.html` i **Chrome eller Edge**.
+3. Klicka **📁 Välj ljudfil** eller **🎤 Spela in eget**. Testa med **▶ Testa**.
+4. Klicka **🔌 Anslut Arduino** och välj porten.
+5. Släck lampan. Datorn spelar ditt ljud i loop tills någon tänder. Volymen höjs gradvis om du vill.
+
+Ljudet sparas i webbläsaren till nästa gång.
