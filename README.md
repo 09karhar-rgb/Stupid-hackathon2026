@@ -3,13 +3,13 @@ som det låter
 
 ## PANIKKNAPPEN
 
-Tryck på den stora knappen ett visst antal gånger (50/100/150) innan tiden (20/30/45 s) tar slut.
+Tryck på knapparna ett visst antal gånger (50/100/150) innan tiden (20/30/45 s) tar slut.
 Det låter enkelt, men:
 
 - **Snabbfrågor** dyker upp efter ett slumpat antal tryck. Du svarar med svarsknapparna 1–4 innan stapeln är tom.
   Ju längre du kommit, desto kortare svarstid och desto tätare frågor. Ibland byter svaren plats mitt i frågan.
 - **Minigames** väntar vid 20 %, 40 %, 60 % och 80 % (🎮 i progressbaren): Lampjakten, Kom ihåg ordningen,
-  Vilken är udda?, Stavning, Räkna blinkarna, Mosa stora knappen och Rör ingen knapp.
+  Vilken är udda?, Stavning, Räkna blinkarna, Mosa och Rör ingen knapp.
 - **Straff** vid fel svar eller för långsamt svar: du förlorar **sekunder** (3 s, eller 5 s i minigames) eller
   **tryck** (5, eller 10 i minigames).
 - **Progressbaren** visar hur långt du kommit. Under en fråga eller ett minigame visar den i stället hur lång tid

@@ -82,7 +82,7 @@ td.n { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
 
 ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; max-width: 66ch; }
 ol.steps li::marker { font-family: var(--font-display); color: var(--b0); }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.two { display: grid; grid-template-columns: 1fr; gap: 18px; max-width: 520px; }
 @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
 .two svg { min-width: 0; max-width: 300px; margin: 0 auto 8px; }
 .tip h3 { margin: 0 0 6px; font-size: 1rem; }
@@ -95,7 +95,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
 <main>
   <header>
     <h1>PANIK<span>KNAPPEN</span> · kopplingsschema</h1>
-    <p class="lead">Fyra färgade svarsknappar och en valfri stor tryckknapp till en Arduino Uno. Varje knapp kopplas mellan sin pinne och GND. Inga motstånd behövs, eftersom Arduinons inbyggda pull-up används (<code>INPUT_PULLUP</code>).</p>
+    <p class="lead">Fyra vanliga tryckknappar på ett kopplingsdäck, plus en valfri femte knapp att mosa på, till en Arduino Uno. Varje knapp kopplas mellan sin pinne och GND. Inga motstånd behövs, eftersom Arduinons inbyggda pull-up används (<code>INPUT_PULLUP</code>).</p>
     <div class="hazard" aria-hidden="true"></div>
   </header>
 
@@ -135,7 +135,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
           <path d="M229 360 H486" stroke="var(--b4)"/>
         </g>
         <g font-family="var(--font-body)" font-size="13" font-weight="800" class="svg-ink">
-          <text x="270" y="70">STORA KNAPPEN (valfri)</text>
+          <text x="270" y="70">MOS-KNAPP (valfri)</text>
           <text x="270" y="140">KNAPP 1 · röd</text>
           <text x="270" y="210">KNAPP 2 · blå</text>
           <text x="270" y="280">KNAPP 3 · grön</text>
@@ -184,7 +184,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
       <div class="pin"><b>D4</b><span><i class="sw" style="background:var(--b2)"></i>Knapp 2 · blå</span></div>
       <div class="pin"><b>D5</b><span><i class="sw" style="background:var(--b3)"></i>Knapp 3 · grön</span></div>
       <div class="pin"><b>D6</b><span><i class="sw" style="background:var(--b4)"></i>Knapp 4 · gul</span></div>
-      <div class="pin"><b>D2</b><span><i class="sw" style="background:var(--b0)"></i>Stora knappen (valfri)</span></div>
+      <div class="pin"><b>D2</b><span><i class="sw" style="background:var(--b0)"></i>Mos-knapp (valfri)</span></div>
       <div class="pin"><b>GND</b><span>Gemensam för alla knappar</span></div>
     </div>
   </section>
@@ -197,12 +197,10 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
         <tbody>
           <tr><td class="n">1 st</td><td>Arduino Uno R3</td><td>Nano eller Leonardo fungerar också. Med Leonardo/Micro kan kortet låtsas vara ett tangentbord.</td></tr>
           <tr><td class="n">1 st</td><td>USB-kabel som passar kortet</td><td>Uno: USB-A till USB-B. Nano: mini-USB eller USB-C. Måste vara en datakabel, inte bara laddkabel.</td></tr>
-          <tr><td class="n">4 st</td><td>Tryckknappar i rött, blått, grönt och gult</td><td>Bäst: arkadknappar 30 mm (mikrobrytare). Billigast: taktila knappar 12×12 mm med färgade hattar.</td></tr>
-          <tr><td class="n">1 st</td><td>Stor röd arkadknapp, 60 eller 100 mm <span class="tag opt">VALFRI</span></td><td>Den som mosas. Utan den mosar man på de fyra svarsknapparna.</td></tr>
+          <tr><td class="n">4 st</td><td>Tryckknappar (taktila, 12×12 mm eller 6×6 mm)</td><td>Gärna med färgade hattar i rött, blått, grönt och gult. Annars: märk dem med färgad tejp eller en tuschpenna.</td></tr>
+          <tr><td class="n">1 st</td><td>Extra tryckknapp <span class="tag opt">VALFRI</span></td><td>Att mosa på. Utan den mosar man på de fyra svarsknapparna.</td></tr>
           <tr><td class="n">1 st</td><td>Kopplingsdäck (breadboard), 400 punkter</td><td>För att testa utan lödning. Använd en av de långa skenorna som GND-skena.</td></tr>
-          <tr><td class="n">ca 12 st</td><td>Kopplingskablar (jumperkablar) hane–hane</td><td>För taktila knappar på kopplingsdäck. Gärna i samma färger som knapparna, plus svart för GND.</td></tr>
-          <tr><td class="n">10 st</td><td>Flatstiftshylsor + kabel <span class="tag opt">FÖR ARKADKNAPPAR</span></td><td>Arkadknappar har flatstift, oftast 4,8 mm eller 2,8 mm. Kontrollera storleken. Alternativ: löda fast kablarna.</td></tr>
-          <tr><td class="n">1 st</td><td>Låda att montera knapparna i <span class="tag opt">VALFRI</span></td><td>Kartong, trälåda eller plastlåda. Borra 30 mm hål med hålsåg eller stegborr.</td></tr>
+          <tr><td class="n">ca 12 st</td><td>Kopplingskablar (jumperkablar) hane–hane</td><td>Gärna i samma färger som knapparna, plus svart för GND. Ingen lödning behövs.</td></tr>
           <tr><td class="n">0 st</td><td>Motstånd</td><td>Behövs inte. Sketchen använder Arduinons inbyggda pull-up.</td></tr>
         </tbody>
       </table>
@@ -210,7 +208,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
   </section>
 
   <section>
-    <h2>Vilka ben ska användas?</h2>
+    <h2>Vilka ben på knappen?</h2>
     <div class="two">
       <div class="sheet tip">
         <svg viewBox="0 0 240 170" role="img" aria-label="Taktil knapp med fyra ben. Använd två diagonala ben.">
@@ -228,21 +226,6 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
         <h3>Taktil knapp, 4 ben</h3>
         <p>Benen sitter ihop parvis inuti knappen. Ta två ben som står <b>diagonalt</b> mot varandra, så blir det alltid rätt. Placera knappen så att den går över mittspåret på kopplingsdäcket.</p>
       </div>
-      <div class="sheet tip">
-        <svg viewBox="0 0 240 170" role="img" aria-label="Mikrobrytare på arkadknapp med benen COM, NO och NC. Använd COM och NO.">
-          <rect x="50" y="40" width="140" height="70" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/>
-          <text x="120" y="82" text-anchor="middle" font-family="var(--font-display)" font-size="14" class="svg-ink">BRYTARE</text>
-          <g stroke="var(--ink)" stroke-width="3" fill="#d9b34a">
-            <rect x="66" y="110" width="16" height="34"/><rect x="112" y="110" width="16" height="34"/><rect x="158" y="110" width="16" height="34" fill="var(--line)"/>
-          </g>
-          <g font-family="var(--font-mono)" font-size="12" font-weight="700" text-anchor="middle" class="svg-ink">
-            <text x="74" y="162">COM</text><text x="120" y="162">NO</text><text x="166" y="162">NC</text>
-            <text x="74" y="30">→ GND</text><text x="140" y="30">→ pinne</text>
-          </g>
-        </svg>
-        <h3>Arkadknapp med mikrobrytare</h3>
-        <p>Brytaren har tre flatstift: <b>COM</b>, <b>NO</b> och <b>NC</b>. Koppla <b>COM till GND</b> och <b>NO till pinnen</b>. Lämna NC tomt, annars blir knappen omvänd.</p>
-      </div>
     </div>
   </section>
 
@@ -252,7 +235,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
       <li>Dra en svart kabel från <b>GND</b> på Arduinon till den långa minus-skenan på kopplingsdäcket.</li>
       <li>Sätt i de fyra knapparna. Koppla ena benet på varje knapp till GND-skenan.</li>
       <li>Koppla det andra benet: knapp 1 till <b>D3</b>, knapp 2 till <b>D4</b>, knapp 3 till <b>D5</b>, knapp 4 till <b>D6</b>.</li>
-      <li>Har du en stor knapp: koppla den mellan <b>D2</b> och GND. Har du ingen, ändra <code>PRESS_PIN</code> till <code>-1</code> i sketchen.</li>
+      <li>Har du en extra mos-knapp: koppla den mellan <b>D2</b> och GND. Har du ingen, ändra <code>PRESS_PIN</code> till <code>-1</code> i sketchen.</li>
       <li>Ladda upp <code>arduino/panikknappen/panikknappen.ino</code>. Öppna Serial Monitor på 115200 baud och tryck på varje knapp. Du ska se <code>1</code>, <code>2</code>, <code>3</code>, <code>4</code> (och <code>P</code>).</li>
       <li>Stäng Serial Monitor. Öppna <code>index.html</code> i Chrome eller Edge, klicka <b>Anslut Arduino</b> och tryck på knapparna. Rätt ruta i menyn ska lysa.</li>
     </ol>
@@ -261,8 +244,8 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
   <section>
     <h2>Om något inte fungerar</h2>
     <ul class="trouble">
-      <li><b>Ingenting händer i Serial Monitor:</b> knappen sitter på fel ben. På taktila knappar, byt till diagonala ben.</li>
-      <li><b>Knappen skickar hela tiden eller bara när du släpper:</b> på en arkadknapp sitter kabeln på NC i stället för NO.</li>
+      <li><b>Ingenting händer i Serial Monitor:</b> knappen sitter fel. Byt till diagonala ben och kontrollera att knappen går över mittspåret på kopplingsdäcket.</li>
+      <li><b>Knappen skickar hela tiden:</b> båda kablarna sitter på samma sida av knappen (de ben som alltid är ihopkopplade). Använd diagonala ben.</li>
       <li><b>Fel nummer kommer:</b> kablarna till D3–D6 är förväxlade. Flytta dem, eller ändra <code>ANSWER_PINS</code> i sketchen.</li>
       <li><b>Webbläsaren hittar inte Arduinon:</b> stäng Serial Monitor och prova en annan USB-kabel. Vissa kablar kan bara ladda.</li>
       <li><b>Ett tryck räknas två gånger:</b> höj <code>DEBOUNCE_MS</code> i sketchen från 12 till 20.</li>
