@@ -218,8 +218,9 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
           <tr><td class="n">1 st</td><td>USB-kabel som passar kortet</td><td>Uno: USB-A till USB-B. Nano: mini-USB eller USB-C. Måste vara en datakabel, inte bara laddkabel.</td></tr>
           <tr><td class="n">5 st</td><td>Tryckknappar 12 mm med skruvanslutning</td><td>Fyra blir svarsknappar 1–4 och den femte blir mos-knapp på D2. Märk dem i rött, blått, grönt och gult med hattar, tejp eller tusch.</td></tr>
           <tr><td class="n">1 st</td><td>Kopplingsdäck (breadboard), 400 punkter</td><td>Använd en av de långa skenorna som GND-skena.</td></tr>
-          <tr><td class="n">ca 6 st</td><td>Jumperkablar hane–hane</td><td>Klipp dem på mitten, så blir det 12 kablar med stift i ena änden. Gärna i knapparnas färger, plus svart för GND.</td></tr>
-          <tr><td class="n">1 st</td><td>Liten skruvmejsel + avbitar- eller skaltång</td><td>För skruvknappar: klipp jumperkablarna på mitten, skala ändarna och skruva fast dem. Ingen lödning behövs.</td></tr>
+          <tr><td class="n">ca 12 st</td><td>Jumperkablar hane–hane</td><td>Används hela, ingenting klipps. Gärna i knapparnas färger, plus svart för GND.</td></tr>
+          <tr><td class="n">ca 6 st</td><td>Krokodilkablar, gärna krokodil–hane</td><td>För knapparna med lödöron. Klämman tar tag i örat, stiftänden går i kopplingsdäcket. Inget behöver lödas eller klippas.</td></tr>
+          <tr><td class="n">1 st</td><td>Liten skruvmejsel</td><td>För knapparna med skruvar: kläm fast jumperkabelns metallstift under skruven.</td></tr>
           <tr><td class="n">0 st</td><td>Motstånd</td><td>Behövs inte. Sketchen använder Arduinons inbyggda pull-up.</td></tr>
         </tbody>
       </table>
@@ -263,7 +264,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
           </g>
         </svg>
         <h3>Knapp med 2 skruvar</h3>
-        <p>Det spelar ingen roll vilken skruv som är vilken: ena till pinnen, andra till GND. Skala 7–8 mm av kabeln, vrid ihop trådarna, lägg dem runt skruven <b>medsols</b> och dra åt.</p>
+        <p>Det spelar ingen roll vilken skruv som är vilken: ena till pinnen, andra till GND. Stick in metallstiftet på en jumperkabel under skruvens klämma och dra åt lätt. Inget behöver klippas.</p>
       </div>
     </div>
   </section>
@@ -272,7 +273,7 @@ ul.trouble { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
     <h2>Bygg det steg för steg</h2>
     <ol class="steps">
       <li>Dra en svart kabel från <b>GND</b> på Arduinon till den långa minus-skenan på kopplingsdäcket.</li>
-      <li>Sätt i de fem knapparna över mittspåret. (Knappar med skruvar: klipp en jumperkabel på mitten, skala ändan och skruva fast den. Stiftänden går i kopplingsdäcket.)</li>
+      <li>Sätt i de fem knapparna över mittspåret. (Knappar med skruvar: stick in jumperkabelns metallstift under skruven och dra åt lätt. Knappar med lödöron: fäst en krokodilklämma på varje öra.)</li>
       <li>Koppla ena benet på varje knapp till GND-skenan.</li>
       <li>Koppla det andra benet: knapp 1 till <b>D3</b>, knapp 2 till <b>D4</b>, knapp 3 till <b>D5</b>, knapp 4 till <b>D6</b> och mos-knappen till <b>D2</b>.</li>
       <li>Ladda upp <code>arduino/panikknappen/panikknappen.ino</code> som den är. Öppna Serial Monitor på 115200 baud och tryck på varje knapp. Du ska se <code>1</code>, <code>2</code>, <code>3</code>, <code>4</code> och <code>P</code>.</li>
