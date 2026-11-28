@@ -17,29 +17,29 @@ Det låter enkelt, men:
 - Stressmoment: hjärtslag när tiden börjar ta slut, panikläge de sista 5 sekunderna, en tempomätare som visar
   om du ligger efter, och en knapp som hånar dig.
 
-### Spela
+### Spela med Arduino-knappar
 
-Öppna `index.html` i en webbläser. Ingen installation behövs.
+Spelet styrs med **4 fysiska knappar** kopplade till en Arduino. En extra stor TRYCK-knapp går också att koppla in.
 
-| Kontroll          | Tangentbord                     | Arduino |
-|-------------------|---------------------------------|---------|
-| Stora knappen     | Mellanslag / Enter              | pin 2   |
-| Svarsknapp 1 (röd)  | `1` / ←                       | pin 3   |
-| Svarsknapp 2 (blå)  | `2` / ↑                       | pin 4   |
-| Svarsknapp 3 (grön) | `3` / →                       | pin 5   |
-| Svarsknapp 4 (gul)  | `4` / ↓                       | pin 6   |
+- **När du mosar:** alla knappar räknas som TRYCK.
+- **När en fråga eller ett minigame visas:** knapp 1–4 väljer alternativ 1–4. Varje alternativ har samma färg som sin knapp (1 röd, 2 blå, 3 grön, 4 gul).
+- **I menyn:** knapp 1 byter mål, knapp 2 byter tid, knapp 3 eller 4 startar.
+- **På slutskärmen:** knapp 1–3 spelar igen, knapp 4 går till menyn.
 
-I menyn startar stora knappen spelet, knapp 1 byter mål och knapp 2 byter tid.
-På slutskärmen startar stora knappen om och knapp 4 går till menyn.
+#### Steg för steg
 
-### Arduino
+1. Öppna `arduino/panikknappen/panikknappen.ino` i Arduino IDE.
+2. Ställ in dina pinnar högst upp i filen:
+   - `ANSWER_PINS` är pinnarna för knapp 1–4 (standard är 3, 4, 5, 6).
+   - `PRESS_PIN` är pinnen för en separat stor knapp (standard är 2). Sätt den till `-1` om du bara har 4 knappar.
+   - `BUTTONS_TO_GND = true` om knapparna sitter mellan pinne och GND (inga motstånd behövs). Sätt `false` om de sitter mot 5V med pull-down-motstånd.
+3. Ladda upp sketchen. Kontrollera gärna i Serial Monitor (115200 baud) att varje knapp skriver `1`, `2`, `3`, `4` (eller `P`).
+4. **Stäng Serial Monitor**, annars är porten upptagen.
+5. Öppna `index.html` i **Chrome eller Edge** på datorn och klicka **🔌 Anslut Arduino**. Välj Arduinons port.
+6. Tryck på knapparna i menyn. Rutan för den knapp du trycker på lyser upp, så ser du att kopplingen stämmer.
+   Nästa gång ansluter spelet automatiskt.
 
-Sketchen ligger i [`arduino/panikknappen/panikknappen.ino`](arduino/panikknappen/panikknappen.ino).
-Koppla varje knapp mellan sin pinne och GND. Inga motstånd behövs, sketchen använder `INPUT_PULLUP`.
+Har du en Leonardo, Micro eller Pro Micro kan du i stället avkommentera `#define USE_KEYBOARD`. Då beter sig
+kortet som ett tangentbord och du behöver inte klicka Anslut.
 
-**Läge A, USB-serie** (Uno, Nano, Mega m.fl.): ladda upp sketchen som den är. Öppna `index.html` i
-**Chrome eller Edge** på en dator, klicka **🔌 Anslut Arduino** och välj kortets port.
-
-**Läge B, tangentbord** (Leonardo, Micro, Pro Micro): avkommentera `#define USE_KEYBOARD` i sketchen.
-Kortet beter sig då som ett tangentbord (mellanslag och 1–4) och fungerar i alla webbläsare utan att
-du ansluter något.
+Utan Arduino kan du testa med tangenterna `1`–`4` (eller piltangenterna) och mellanslag.

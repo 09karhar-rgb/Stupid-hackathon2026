@@ -169,6 +169,8 @@ body.panic .stage { animation: panicglow .5s ease-in-out infinite; }
 .hw small { color: var(--muted); line-height: 1.35; }
 .serialbtn { border: 2px solid var(--ink); background: var(--panel); border-radius: 8px; padding: 6px 10px; font-weight: 800; cursor: pointer; font-size: .85rem; }
 .serialbtn.on { background: var(--good); color: #fff; }
+.pads .hit { animation: padhit .35s ease-out; }
+@keyframes padhit { 0% { transform: scale(1.5); box-shadow: 0 0 0 4px var(--ink); } 100% { transform: none; box-shadow: none; } }
 
 .cta {
   font-family: var(--font-display); font-size: 1.3rem; background: var(--hazard); color: #15181d;
@@ -344,18 +346,19 @@ body.panic .housing { animation: buzz .15s linear infinite; }
           </div>
           <button class="serialbtn" id="serialBtn" type="button">🔌 Anslut Arduino</button>
         </div>
-        <small id="serialStatus">Stor knapp = <b>mellanslag</b>, svarsknappar = <b>1–4</b> (eller piltangenterna). Arduino via USB-serie eller som tangentbord.</small>
+        <small id="serialStatus">Koppla in Arduinon med USB och klicka <b>Anslut Arduino</b>. Tryck sedan på dina knappar: rätt ruta ovan ska lysa.</small>
+        <small><b id="lastBtn">Ingen knapp tagen emot än.</b> Starta med knapp 3 eller 4 (eller stora knappen).</small>
       </div>
       <div class="best" id="bestMenu"></div>
       <button class="cta" id="startBtn" type="button">STARTA</button>
-      <p class="hint">Starta med <i class="key kbig">●</i> stora knappen</p>
+      <p class="hint">Starta med <i class="key k3">3</i> eller <i class="key k4">4</i></p>
     </div>
 
     <!-- SPEL -->
     <div class="screen" id="play" hidden>
       <div class="housing"><button class="big" id="big" type="button">TRYCK</button></div>
       <div class="rate" id="rate"></div>
-      <p class="hint">Stora knappen, klick eller <i class="key">␣</i> mellanslag</p>
+      <p class="hint">Mosa vilken knapp som helst på Arduinon</p>
     </div>
 
     <!-- UTMANING -->
@@ -373,7 +376,7 @@ body.panic .housing { animation: buzz .15s linear infinite; }
       <div class="record" id="endRecord"></div>
       <dl class="statsgrid" id="endStats"></dl>
       <div class="btnrow">
-        <button class="cta" id="againBtn" type="button">IGEN! <i class="key kbig">●</i></button>
+        <button class="cta" id="againBtn" type="button">IGEN! <i class="key k1">1</i></button>
         <button class="cta secondary" id="menuBtn" type="button">Meny <i class="key k4">4</i></button>
       </div>
     </div>
@@ -477,25 +480,35 @@ function newGame() {
 
 /* ================= INPUT – en väg in för mus, tangentbord och Arduino ================= */
 // type: "press" (stora knappen) eller "opt" (svarsknapp n = 1..4)
+// Med bara 4 fysiska knappar räknas ALLA knappar som TRYCK när du mosar.
 function input(type, n) {
+  showHit(type, n);
   switch (state) {
     case "menu":
-      if (type === "press") startGame();
+      if (type === "press" || n === 3 || n === 4) startGame();
       else if (n === 1) cycle("target");
       else if (n === 2) cycle("time");
       break;
     case "play":
-      if (type === "press") press();
+      press();
       break;
     case "challenge":
       if (C && !C.resolved && C.onInput) C.onInput(type, n);
       break;
     case "end":
       if (performance.now() < endLockUntil) return;
-      if (type === "press") startGame();
-      else if (n === 4) toMenu();
+      if (n === 4) toMenu(); else startGame();
       break;
   }
+}
+
+// knapptest i menyn: lyser upp den knapp som togs emot
+function showHit(type, n) {
+  const el = document.querySelector(type === "press" ? ".pads .pad-big" : `.pads .k${n}`);
+  if (!el) return;
+  el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
+  const msg = $("lastBtn");
+  if (msg) msg.textContent = type === "press" ? "Senast: stora knappen" : `Senast: knapp ${n}`;
 }
 
 const KEYMAP = {
@@ -519,17 +532,18 @@ function serialChar(ch) {
   else if (ch >= "1" && ch <= "4") input("opt", +ch);
 }
 let serialPort = null;
-async function connectSerial() {
+async function connectSerial(knownPort) {
   const status = $("serialStatus");
   if (!("serial" in navigator)) {
-    status.innerHTML = "Den här webbläsaren saknar Web Serial. Öppna <b>index.html</b> i Chrome eller Edge på en dator, eller kör en Leonardo/Micro i tangentbordsläge.";
+    status.innerHTML = "Den här webbläsaren kan inte prata med Arduino. Öppna filen <b>index.html</b> direkt i <b>Chrome eller Edge</b> på en dator (inte via en länk i en app), eller kör en Leonardo/Micro i tangentbordsläge.";
     return;
   }
+  if (serialPort) return;
   try {
-    serialPort = await navigator.serial.requestPort();
+    serialPort = knownPort || await navigator.serial.requestPort();
     await serialPort.open({ baudRate: 115200 });
     $("serialBtn").textContent = "✓ Arduino ansluten"; $("serialBtn").classList.add("on");
-    status.textContent = "Knapparna är aktiva. Tryck på stora knappen för att starta.";
+    status.textContent = "Arduinon är ansluten. Tryck på knapparna: rätt ruta ovan ska lysa.";
     const decoder = new TextDecoderStream();
     serialPort.readable.pipeTo(decoder.writable).catch(() => {});
     const reader = decoder.readable.getReader();
@@ -538,13 +552,24 @@ async function connectSerial() {
       if (done) break;
       for (const ch of value) serialChar(ch);
     }
+    status.textContent = "Arduinon kopplades från. Sätt i USB-kabeln och klicka Anslut igen.";
   } catch (err) {
-    status.textContent = "Kunde inte ansluta: " + (err && err.message ? err.message : err);
+    const msg = err && err.message ? err.message : String(err);
+    status.textContent = /open|busy|access/i.test(msg)
+      ? "Porten är upptagen. Stäng Serial Monitor i Arduino IDE och försök igen."
+      : "Kunde inte ansluta: " + msg;
   } finally {
+    try { await serialPort?.close(); } catch {}
+    serialPort = null;
     $("serialBtn").textContent = "🔌 Anslut Arduino"; $("serialBtn").classList.remove("on");
   }
 }
-$("serialBtn").addEventListener("click", connectSerial);
+$("serialBtn").addEventListener("click", () => connectSerial());
+// Har Arduinon anslutits förut i den här webbläsaren? Då ansluter vi automatiskt.
+if ("serial" in navigator) {
+  navigator.serial.getPorts().then(ports => { if (ports[0]) connectSerial(ports[0]); }).catch(() => {});
+  navigator.serial.addEventListener("connect", (e) => { if (!serialPort) connectSerial(e.target); });
+}
 
 /* ================= start / nedräkning ================= */
 function startGame() {
@@ -1001,13 +1026,12 @@ const MINIGAMES = [
     return {
       title: "MOSA STORA KNAPPEN!", duration: 4000, grace: 0, label: "kvar",
       build(body, c) {
-        body.insertAdjacentHTML("beforeend", `<p class="sub">${need} tryck innan stapeln tar slut</p><div class="mashnum" id="mashN">0</div><p class="hint">Bara <i class="key kbig">●</i> räknas</p>`);
+        body.insertAdjacentHTML("beforeend", `<p class="sub">${need} tryck innan stapeln tar slut</p><div class="mashnum" id="mashN">0</div><p class="hint">Vilken knapp som helst räknas</p>`);
         let hits = 0;
         const zone = $("mashN");
         zone.style.cursor = "pointer";
         zone.addEventListener("pointerdown", (e) => { e.preventDefault(); input("press"); });
-        c.onInput = (type) => {
-          if (type !== "press") return;
+        c.onInput = () => {
           hits++; zone.textContent = hits; sfx.press();
           if (hits >= need) resolve(true);
         };
@@ -1020,7 +1044,7 @@ const MINIGAMES = [
     return {
       title: "RÖR <u>INGEN</u> KNAPP!", duration: 4800, timeoutWins: true, grace: 550, label: "håll ut",
       build(body, c) {
-        body.insertAdjacentHTML("beforeend", `<p class="sub">Inte stora knappen. Inte 1–4. Ingenting.</p><div class="baitzone"><button class="bait" id="bait" type="button">${lines[0]}</button></div>`);
+        body.insertAdjacentHTML("beforeend", `<p class="sub">Inte 1, 2, 3 eller 4. Ingenting.</p><div class="baitzone"><button class="bait" id="bait" type="button">${lines[0]}</button></div>`);
         const bait = $("bait");
         let i = 0, acc = 0;
         bait.addEventListener("pointerdown", (e) => { e.preventDefault(); input("press"); });

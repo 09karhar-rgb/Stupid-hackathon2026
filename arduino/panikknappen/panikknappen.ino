@@ -1,46 +1,74 @@
 /*
   Panikknappen – Arduino-kontroll
 
-  Koppling (alla knappar mellan pinnen och GND, inga motstånd behövs – INPUT_PULLUP):
-    Pin 2  -> stora röda TRYCK-knappen
-    Pin 3  -> svarsknapp 1 (röd)
-    Pin 4  -> svarsknapp 2 (blå)
-    Pin 5  -> svarsknapp 3 (grön)
-    Pin 6  -> svarsknapp 4 (gul)
+  ===== STÄLL IN DETTA EFTER DIN KOPPLING =====
 
-  Läge A – USB-serie (Uno, Nano, Mega, Leonardo …):
-    Kortet skickar 'P' för stora knappen och '1'..'4' för svarsknapparna, 115200 baud.
-    Öppna index.html i Chrome/Edge och klicka "Anslut Arduino".
+  ANSWER_PINS: pinnarna för dina 4 svarsknappar (alternativ 1, 2, 3, 4).
+  PRESS_PIN:   pinnen för en separat stor TRYCK-knapp. Har du bara 4 knappar,
+               sätt PRESS_PIN till -1. Då räknas alla 4 knappar som TRYCK när du mosar,
+               och väljer alternativ 1–4 när en fråga eller ett minigame visas.
 
-  Läge B – tangentbord (endast Leonardo, Micro, Pro Micro och andra med inbyggd USB):
-    Avkommentera raden  #define USE_KEYBOARD  nedan.
-    Kortet skriver då mellanslag och 1–4 som ett vanligt tangentbord, så spelet
-    fungerar i alla webbläsare utan att ansluta något.
+  BUTTONS_TO_GND:
+    true  = knappen sitter mellan pinnen och GND (rekommenderas, inga motstånd behövs)
+    false = knappen sitter mellan pinnen och 5V med ett pull-down-motstånd (t.ex. 10 kΩ) till GND
+
+  ===== ANVÄNDNING =====
+  1. Ladda upp sketchen.
+  2. Stäng Serial Monitor i Arduino IDE (annars är porten upptagen).
+  3. Öppna index.html i Chrome eller Edge på datorn och klicka "Anslut Arduino".
+  4. Tryck på knapparna i menyn: rätt ruta i spelet lyser upp.
+
+  Felsökning: öppna Serial Monitor (115200 baud). Varje knapptryck ska skriva
+  P (stora knappen) eller 1, 2, 3, 4.
+
+  Leonardo / Micro / Pro Micro kan i stället låtsas vara ett tangentbord:
+  avkommentera #define USE_KEYBOARD så behövs ingen anslutning i webbläsaren.
 */
+
+const int  ANSWER_PINS[4]  = {3, 4, 5, 6};
+const int  PRESS_PIN       = 2;      // -1 om du bara har 4 knappar
+const bool BUTTONS_TO_GND  = true;
 
 // #define USE_KEYBOARD
 
+// Kort debounce så att snabba tryck räknas men studs inte gör det.
+const unsigned long DEBOUNCE_MS = 12;
+
+/* ------------------------------------------------------------------ */
 #ifdef USE_KEYBOARD
 #include <Keyboard.h>
 #endif
 
-const uint8_t NUM_BUTTONS = 5;
-const uint8_t PINS[NUM_BUTTONS]        = {2, 3, 4, 5, 6};
-const char    SERIAL_CHARS[NUM_BUTTONS] = {'P', '1', '2', '3', '4'};
-const char    KEYS[NUM_BUTTONS]         = {' ', '1', '2', '3', '4'};
+const uint8_t MAX_BUTTONS = 5;
+int  pins[MAX_BUTTONS];
+char serialChars[MAX_BUTTONS];
+char keys[MAX_BUTTONS];
+uint8_t numButtons = 0;
 
-// Kort debounce så att snabba tryck på stora knappen räknas, men studs inte gör det.
-const unsigned long DEBOUNCE_MS = 12;
+bool stableState[MAX_BUTTONS];
+bool lastReading[MAX_BUTTONS];
+unsigned long changedAt[MAX_BUTTONS];
 
-bool stableState[NUM_BUTTONS];
-bool lastReading[NUM_BUTTONS];
-unsigned long changedAt[NUM_BUTTONS];
+void addButton(int pin, char serialChar, char key) {
+  pins[numButtons] = pin;
+  serialChars[numButtons] = serialChar;
+  keys[numButtons] = key;
+  numButtons++;
+}
+
+bool isPressed(int pin) {
+  bool level = digitalRead(pin);
+  return BUTTONS_TO_GND ? (level == LOW) : (level == HIGH);
+}
 
 void setup() {
-  for (uint8_t i = 0; i < NUM_BUTTONS; i++) {
-    pinMode(PINS[i], INPUT_PULLUP);
-    stableState[i] = HIGH;
-    lastReading[i] = HIGH;
+  if (PRESS_PIN >= 0) addButton(PRESS_PIN, 'P', ' ');
+  for (uint8_t i = 0; i < 4; i++) addButton(ANSWER_PINS[i], '1' + i, '1' + i);
+
+  for (uint8_t i = 0; i < numButtons; i++) {
+    pinMode(pins[i], BUTTONS_TO_GND ? INPUT_PULLUP : INPUT);
+    stableState[i] = false;
+    lastReading[i] = false;
     changedAt[i] = 0;
   }
 #ifdef USE_KEYBOARD
@@ -52,23 +80,23 @@ void setup() {
 
 void sendButton(uint8_t i) {
 #ifdef USE_KEYBOARD
-  Keyboard.write(KEYS[i]);
+  Keyboard.write(keys[i]);
 #else
-  Serial.write(SERIAL_CHARS[i]);
+  Serial.write(serialChars[i]);
 #endif
 }
 
 void loop() {
   unsigned long now = millis();
-  for (uint8_t i = 0; i < NUM_BUTTONS; i++) {
-    bool reading = digitalRead(PINS[i]);
-    if (reading != lastReading[i]) {
-      lastReading[i] = reading;
+  for (uint8_t i = 0; i < numButtons; i++) {
+    bool pressed = isPressed(pins[i]);
+    if (pressed != lastReading[i]) {
+      lastReading[i] = pressed;
       changedAt[i] = now;
     }
-    if ((now - changedAt[i]) >= DEBOUNCE_MS && reading != stableState[i]) {
-      stableState[i] = reading;
-      if (reading == LOW) sendButton(i);   // LOW = nedtryckt (pull-up)
+    if ((now - changedAt[i]) >= DEBOUNCE_MS && pressed != stableState[i]) {
+      stableState[i] = pressed;
+      if (pressed) sendButton(i);   // skicka bara när knappen trycks ned
     }
   }
 }
